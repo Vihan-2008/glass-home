@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Remote">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Remote</title>
+  <link rel="stylesheet" href="remote.css">
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <button id="tvBtn" class="pill" type="button" aria-label="Monitor settings">
+        <span class="dot"></span><span id="tvLabel">Connecting&hellip;</span>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button id="powerBtn" class="round small power" type="button" aria-label="Power">
+        <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+      </button>
+    </header>
+
+    <div id="banner" class="banner" role="status"></div>
+
+    <div class="pad-wrap">
+      <div id="pad" class="pad" role="application" aria-label="Touch surface: swipe to move, tap to select">
+        <div class="pad-center"></div>
+        <span class="pad-dot n"></span><span class="pad-dot e"></span><span class="pad-dot s"></span><span class="pad-dot w"></span>
+        <div id="padGlow" class="pad-glow"></div>
+        <svg class="pad-chev up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+        <svg class="pad-chev right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        <svg class="pad-chev down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        <svg class="pad-chev left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </div>
+    </div>
+
+    <section class="side">
+      <div class="controls">
+        <button class="round" type="button" data-key="KEY_RETURN" aria-label="Back">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button id="homeBtn" class="round" type="button" aria-label="Home (hold for Samsung Home)">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8.5 20.5h7"/></svg>
+        </button>
+        <button id="playBtn" class="round" type="button" aria-label="Play or pause">
+          <svg viewBox="0 0 24 24"><path class="fill" d="M3.5 6.5v11l8-5.5z"/><path d="M15.5 6.5v11M20 6.5v11"/></svg>
+        </button>
+        <div class="rocker">
+          <button type="button" data-key="KEY_VOLUP" data-repeat aria-label="Volume up">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button type="button" data-key="KEY_VOLDOWN" data-repeat aria-label="Volume down">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+          </button>
+        </div>
+        <button class="round" type="button" data-key="KEY_MUTE" aria-label="Mute">
+          <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+        </button>
+      </div>
+
+      <section class="apps-inline" aria-label="Apps">
+        <div class="section-head">
+          <h2>Apps</h2>
+          <button class="link" type="button" data-refresh-apps>Refresh</button>
+        </div>
+        <div class="apps-grid" data-apps></div>
+      </section>
+    </section>
+
+    <nav class="dock">
+      <button id="kbBtn" class="dock-btn" type="button">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
+        <span>Keyboard</span>
+      </button>
+      <button id="appsBtn" class="dock-btn" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+        <span>Apps</span>
+      </button>
+      <button class="dock-btn" type="button" data-key="KEY_SOURCE">
+        <svg viewBox="0 0 24 24"><path d="M3 12h11M10.5 8l4 4-4 4"/><path d="M18.5 4.5v15"/></svg>
+        <span>Input</span>
+      </button>
+      <button class="dock-btn" type="button" data-key="KEY_MENU">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        <span>Menu</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="scrim" class="scrim"></div>
+
+  <section id="appsSheet" class="sheet" aria-label="Apps">
+    <div class="grabber"></div>
+    <div class="section-head">
+      <h2>Apps</h2>
+      <button class="link" type="button" data-refresh-apps>Refresh</button>
+    </div>
+    <div class="apps-grid" data-apps></div>
+  </section>
+
+  <section id="kbSheet" class="sheet" aria-label="Keyboard">
+    <div class="grabber"></div>
+    <div class="section-head"><h2>Type on the monitor</h2></div>
+    <p class="hint">Open a search box on the monitor first, then type here.</p>
+    <form id="kbForm" class="kb-row" autocomplete="off">
+      <input id="kbInput" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search, URL, password&hellip;">
+      <button class="primary" type="submit">Send</button>
+    </form>
+  </section>
+
+  <section id="tvSheet" class="sheet" aria-label="Monitor">
+    <div class="grabber"></div>
+    <div class="section-head"><h2>Monitor</h2></div>
+    <div id="tvInfo" class="card"></div>
+    <div class="section-head small">
+      <h3>On this network</h3>
+      <button id="scanBtn" class="link" type="button">Search</button>
+    </div>
+    <div id="tvList" class="list"></div>
+    <form id="ipForm" class="kb-row" autocomplete="off">
+      <input id="ipInput" type="text" inputmode="decimal" placeholder="Or enter IP, e.g. 192.168.1.50">
+      <button class="primary" type="submit">Connect</button>
+    </form>
+    <button id="repairBtn" class="secondary" type="button">Pair again</button>
+    <p class="hint">Tip: in Safari, tap Share &rarr; <b>Add to Home Screen</b> to open this remote full-screen like an app.</p>
+  </section>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="remote.js"></script>
+</body>
+</html>

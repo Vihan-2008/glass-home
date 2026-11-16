@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1, user-scalable=no">
+  <title>Glass</title>
+  <link rel="preload" href="wallpapers/default.jpg" as="image">
+  <link rel="stylesheet" href="css/home.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="wall"></div>
+    <div id="stars"><div class="star-layer" id="starsA"></div><div class="star-layer" id="starsB"></div></div>
+    <div id="shade"></div>
+
+    <header id="greeting">
+      <div id="hello"></div>
+      <div id="today"></div>
+    </header>
+
+    <div id="settingsBtn" class="orb glass" aria-label="Settings">
+      <div class="orb-ring"></div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </div>
+    <div id="clockOrb" class="orb glass"><span id="clock"></span></div>
+    <div id="clockLabel"></div>
+
+    <aside id="info" class="glass">
+      <div id="infoBody">
+        <div id="infoArt" class="face"></div>
+        <div id="infoName"></div>
+        <div id="infoKind"></div>
+        <div class="info-sep"></div>
+        <div class="info-hint"><span class="key">OK</span>Open</div>
+        <div class="info-hint" id="infoHint2"><span class="key">Hold OK</span>Move or hide</div>
+      </div>
+    </aside>
+
+    <main id="grid"></main>
+
+    <div id="scrim"></div>
+
+    <div id="menu" class="sheet glass">
+      <div id="menuTitle" class="sheet-title"></div>
+      <div id="menuItems"></div>
+    </div>
+
+    <aside id="settings" class="sheet glass">
+      <div class="sheet-title">Settings</div>
+      <div id="settingsViewport"><div id="settingsRows"></div></div>
+    </aside>
+
+    <div id="banner"></div>
+    <div id="toast"></div>
+
+    <div id="saver">
+      <div id="saverWall"></div>
+      <div id="saverShade"></div>
+      <div id="saverTime"></div>
+      <div id="saverDate"></div>
+    </div>
+  </div>
+
+  <script src="js/catalog.js"></script>
+  <script src="js/bridge-config.js"></script>
+  <script src="js/platform.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

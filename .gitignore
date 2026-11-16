@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output (tools/install-on-monitor.ps1 writes the packaged app here)
+build/
+*.wgt
+
+# Local-only: pairing token, monitor address, logs
+bridge/data/
+*.log
+
+# Signing secrets and downloaded installers
+.signing/
+.tizen-download/
+*.p12

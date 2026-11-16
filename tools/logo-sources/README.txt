@@ -1,0 +1,1 @@
+﻿Original logo files. launcher/logos holds the versions Glass uses (white variants of Prime Video, Apple TV and JioHotstar for dark tiles). Logos are the trademarks of their owners and are used here only to label each app.
