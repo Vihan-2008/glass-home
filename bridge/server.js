@@ -13,6 +13,8 @@
  */
 const http = require('http');
 const fs = require('fs');
+const net = require('net');
+const os = require('os');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const { SamsungTV } = require('./samsung-tv');
@@ -48,7 +50,60 @@ let tv = null;
 let searching = false;
 let appsCache = null;
 
+// ---------- Who may talk to the bridge ----------
+
+// Only answer requests addressed to this PC by IP address or by its own name.
+// Any other host name means a website has pointed its domain at this PC
+// (DNS rebinding) to get around the browser's same-origin rules.
+function hostAllowed(hostHeader) {
+  if (!hostHeader) return false;
+  let host;
+  try { host = new URL(`http://${hostHeader}`).hostname.toLowerCase(); } catch { return false; }
+  host = host.replace(/^\[|\]$/g, '');
+  if (net.isIP(host)) return true;
+  const me = os.hostname().toLowerCase();
+  return host === 'localhost' || host === me || host === `${me}.local`;
+}
+
+// Browsers always send an Origin with a WebSocket handshake. Accept only the
+// pages this bridge serves (the phone remote, the launcher preview) and Glass,
+// which runs from local files on the monitor. Without this check, any website
+// open on a phone or PC on your network could control the monitor.
+const GLASS_ORIGINS = new Set(['file://']);
+const blockedSeen = new Set();
+
+function originAllowed(origin, hostHeader) {
+  if (!origin) return true; // not a browser
+  if (GLASS_ORIGINS.has(origin)) return true;
+  try { return new URL(origin).host === String(hostHeader).toLowerCase(); } catch { return false; }
+}
+
+function verifyClient({ origin, req }) {
+  if (hostAllowed(req.headers.host) && originAllowed(origin, req.headers.host)) return true;
+  const what = String(origin || req.headers.host || 'unknown').replace(/[^\x20-\x7e]/g, '?').slice(0, 120);
+  if (!blockedSeen.has(what) && blockedSeen.size < 50) {
+    blockedSeen.add(what);
+    console.log(`  Blocked a remote connection from ${what} (not this bridge's page)`);
+  }
+  return false;
+}
+
+// Monitors live on the local network; never point the bridge at the internet.
+function isLanIPv4(host) {
+  const m = IPV4_RE.exec(host);
+  if (!m || m.slice(1).some((n) => Number(n) > 255)) return false;
+  const [a, b] = m.slice(1, 3).map(Number);
+  return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
+}
+
 // ---------- Static files ----------
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+};
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -70,6 +125,11 @@ const MOUNTS = [
 ];
 
 function serveStatic(req, res) {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+  if (!hostAllowed(req.headers.host)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' }).end('Open the remote using this PC\'s IP address.');
+    return;
+  }
   let pathname;
   try {
     pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
@@ -333,7 +393,7 @@ function onScreenReport(sock, msg) {
 // ---------- Remote clients (iPhone, iPad, ...) ----------
 
 const server = http.createServer(serveStatic);
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', verifyClient, maxPayload: 64 * 1024 });
 
 function send(sock, obj) {
   if (sock.readyState === 1) sock.send(JSON.stringify(obj));
@@ -389,9 +449,8 @@ async function handle(sock, msg) {
     }
     case 'select': {
       const host = String(msg.host || '').trim();
-      const m = IPV4_RE.exec(host);
-      if (!m || m.slice(1).some((n) => Number(n) > 255)) {
-        send(sock, { type: 'error', message: 'That doesn\'t look like an IP address' });
+      if (!isLanIPv4(host)) {
+        send(sock, { type: 'error', message: 'Enter the monitor\'s local IP address, e.g. 192.168.1.50' });
         return;
       }
       useTv(host);

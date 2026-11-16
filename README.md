@@ -101,6 +101,15 @@ Preview Glass in a browser: http://localhost:8800/launcher/
 - **The monitor's IP changed** — the bridge finds it again from the remote: tap the monitor name → *Search*.
   Reserve the IP in your router to avoid this.
 
+## Security
+
+- The bridge only accepts connections from its own remote page, from Glass and from non-browser tools. Other
+  websites can't control the monitor, even when they're open on a device on the same Wi-Fi.
+- Anyone on your Wi-Fi can open the remote, just like Samsung's own remote features. Use it on a network you trust.
+- The monitor uses a self-signed certificate, so the bridge can't verify it. The pairing token stays on your PC in
+  `bridge/data/`, which is not committed.
+- When Windows asks, allow Node.js on **Private** networks only, and set your home Wi-Fi to Private.
+
 ## License
 
 The code is released under the [MIT License](LICENSE).
