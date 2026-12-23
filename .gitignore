@@ -13,3 +13,4 @@ bridge/data/
 .signing/
 .tizen-download/
 *.p12
+walk-pictures/

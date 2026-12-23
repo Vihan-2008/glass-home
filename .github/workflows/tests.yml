@@ -1,0 +1,52 @@
+# The scene clock and sleep timer, then the home screen and the phone page against the pretend monitor.
+name: Tests
+
+on:
+  pull_request:
+    paths-ignore: &no-code
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  push:
+    branches: [main]
+    paths-ignore: *no-code
+  workflow_dispatch:
+
+# A newer push to the same branch replaces the run before it.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Clock and timer
+        run: npm test
+      # playwright-core drives the Chrome that is already on GitHub's machines. It is no part of the app.
+      - name: Go through it as a person would
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/walk" --no-audit --no-fund playwright-core@1.66.1
+          NODE_PATH="$RUNNER_TEMP/walk/node_modules" node bridge/dev/walk.cjs
+      - name: Keep the pictures if something went wrong
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: walk-pictures
+          path: walk-pictures
+          retention-days: 3
+          if-no-files-found: ignore
