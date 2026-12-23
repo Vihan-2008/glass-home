@@ -4,7 +4,7 @@ Three pieces, all ad-free and tracker-free:
 
 | Piece | Where it runs | What it does |
 | --- | --- | --- |
-| **Glass** (`launcher/`) | On the monitor | Full-screen tvOS-style home: top shelf, smooth focus animations, your 9 apps, screensaver. |
+| **Glass** (`launcher/`) | On the monitor | Full-screen home: a mountain that follows the time of day, your 9 apps, a clock, a screensaver. |
 | **Remote** (`remote/`) | iPhone, iPad, any browser | Touchpad + Siri-Remote-style buttons, keyboard, apps. Works anywhere on the monitor (Netflix, settings…). |
 | **Bridge** (`bridge/`) | A PC on the same Wi-Fi | Serves the remote and relays it to the monitor over Wi-Fi. |
 
@@ -38,7 +38,8 @@ You need a Windows PC with [Node.js](https://nodejs.org) 18.17 or newer and
 
 ## Using the remote
 
-When the bridge starts, it prints an address and a QR code. Open that address in Safari on your iPhone or iPad (same
+When the bridge starts, it prints an address and a QR code. Glass shows the same code on the monitor under
+**Settings → Phone remote**. Open that address in Safari on your iPhone or iPad (same
 Wi-Fi as the monitor), then Share → **Add to Home Screen** so it opens full-screen like an app.
 
 - **Touchpad**: swipe to move (keep swiping to keep moving, or rest your finger at the edge to scroll);
@@ -46,12 +47,15 @@ Wi-Fi as the monitor), then Share → **Add to Home Screen** so it opens full-sc
 - **‹** Back · **TV** Glass home (hold for Samsung's home) · **⏯** play/pause · **+/−** volume (hold to repeat) · mute.
 - **Keyboard**: type into a search box that is open on the monitor.
 - **Apps**: your 9 apps (always visible on iPad).
+- **Moon** (top right): a sleep timer, 15 minutes to 2 hours. The PC counts, so it has to stay awake; the monitor shows
+  when it turns off, and is only ever turned off, never on.
+- The remote takes its colours from the monitor's scene and lists the apps in the order you arranged them there.
 - iPad with a keyboard: arrows, Enter, Esc (back), Space (play/pause), H (home), M (mute), +/− (volume).
 - Any number of phones/tablets can be connected at once.
 
 ## Glass on the monitor
 
-Scenic wallpaper, greeting, clock, frosted info card and one row of your 9 apps with their official logos
+A mountain at dawn, by day, at dusk or at night, a greeting, clock, frosted info card and one row of your 9 apps with their official logos
 (sharp vector artwork in `launcher/logos/`, the same files the phone remote shows).
 
 Works with all three remotes:
@@ -62,16 +66,20 @@ Works with all three remotes:
 | SmartThings app | Same keys. It can't hold OK, so use **Settings → Move or hide apps** |
 | Glass phone remote | Touchpad + buttons, and the Apps list opens any of the 9 directly |
 
-- **Settings** (Up from the row, the glowing button): move or hide apps, show other installed apps, screensaver,
-  restore hidden apps, reset layout.
-- Change the wallpaper: replace `launcher/wallpapers/default.jpg` (1920×1080) and `default-blur.jpg`
-  (a heavily blurred copy, used for the frosted glass), then reinstall. Current photo: Leandra Rieger on Unsplash.
+- **Settings** (Up from the row, the glowing button): scene, 12- or 24-hour clock, the code for the phone remote, move or
+  hide apps, show other installed apps, screensaver, restore hidden apps, reset layout.
+- **Scene** follows the clock (dawn from 5, day from 9, dusk from 17, night from 20) or stays on the one you pick. The
+  screensaver walks through all four.
+- Change the wallpapers: replace `dawn.jpg`, `day.jpg`, `default.jpg` (dusk) and `night.jpg` in `launcher/wallpapers/`
+  (1920×1080) and the `-blur.jpg` copy next to each (heavily blurred, used for the frosted glass), then reinstall.
+  Current photo: Leandra Rieger on Unsplash.
 
 ## Commands
 
 ```bash
 npm start                 # run the bridge (or double-click start-remote.cmd)
 npm run demo              # try everything with a fake monitor
+npm test                  # the scene clock and the sleep timer
 npm run install-monitor -- -MonitorIp <monitor-ip>   # (re)install Glass on the monitor
 powershell -ExecutionPolicy Bypass -File tools/autostart.ps1 -Disable   # stop auto-starting the bridge
 ```

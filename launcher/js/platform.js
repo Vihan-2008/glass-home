@@ -90,7 +90,7 @@ var Platform = (function () {
 
   function launch(app, onError) {
     onError = onError || function () {};
-    if (!isTizen) return; // demo: the UI shows its own "Opening…" toast
+    if (!isTizen) return; // demo: the UI shows its own "Opening…" screen
     try {
       tizen.application.launch(app.id, function () {}, function () { restLaunch(app, onError); });
     } catch (e) {
@@ -149,7 +149,7 @@ var Platform = (function () {
     var retry = 2000;
     var timer = null;
     var onOpen = null;
-    if (!url || typeof WebSocket === 'undefined') return { send: function () {}, onOpen: function () {}, wake: function () {} };
+    if (!url || typeof WebSocket === 'undefined') return { send: function () { return false; }, onOpen: function () {}, wake: function () {} };
 
     function open() {
       clearTimeout(timer);
@@ -169,7 +169,12 @@ var Platform = (function () {
     }
     open();
     return {
-      send: function (obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); },
+      // True if it went out.
+      send: function (obj) {
+        if (!ws || ws.readyState !== 1) return false;
+        ws.send(JSON.stringify(obj));
+        return true;
+      },
       onOpen: function (fn) { onOpen = fn; if (ws && ws.readyState === 1) fn(); },
       wake: function () { retry = 2000; open(); }
     };

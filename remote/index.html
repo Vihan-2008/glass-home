@@ -14,6 +14,7 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Remote</title>
+  <script src="/launcher/js/scene.js"></script>
   <link rel="stylesheet" href="remote.css">
 </head>
 <body>
@@ -23,9 +24,14 @@
         <span class="dot"></span><span id="tvLabel">Connecting&hellip;</span>
         <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
       </button>
-      <button id="powerBtn" class="round small power" type="button" aria-label="Power">
-        <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
-      </button>
+      <div class="top-right">
+        <button id="sleepBtn" class="round small" type="button" aria-label="Sleep timer">
+          <svg viewBox="0 0 24 24"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/></svg><span id="sleepLeft"></span>
+        </button>
+        <button id="powerBtn" class="round small power" type="button" aria-label="Power">
+          <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+        </button>
+      </div>
     </header>
 
     <div id="banner" class="banner" role="status"></div>
@@ -115,6 +121,21 @@
       <input id="kbInput" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search, URL, password&hellip;">
       <button class="primary" type="submit">Send</button>
     </form>
+  </section>
+
+  <section id="sleepSheet" class="sheet" aria-label="Sleep timer">
+    <div class="grabber"></div>
+    <div class="section-head"><h2>Turn off the monitor in</h2></div>
+    <div class="times">
+      <button type="button" data-sleep="15">15 min</button>
+      <button type="button" data-sleep="30">30 min</button>
+      <button type="button" data-sleep="45">45 min</button>
+      <button type="button" data-sleep="60">1 hour</button>
+      <button type="button" data-sleep="90">1&frac12; hours</button>
+      <button type="button" data-sleep="120">2 hours</button>
+    </div>
+    <button id="sleepOff" class="secondary" type="button" hidden>Keep it on</button>
+    <p id="sleepHint" class="hint">Your PC does the counting, so it has to stay awake.</p>
   </section>
 
   <section id="tvSheet" class="sheet" aria-label="Monitor">

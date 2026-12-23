@@ -11,7 +11,11 @@
   --text: #ffffff;
   --text-2: rgba(240, 236, 255, 0.78);
   --text-3: rgba(240, 236, 255, 0.86);
+  --deep: 16, 7, 42;                       /* the darkest tone of the scene, behind panels */
 }
+.s-dawn { --deep: 34, 16, 30; }
+.s-day { --deep: 8, 24, 42; --text-2: rgba(255, 255, 255, 0.86); --text-3: rgba(255, 255, 255, 0.92); }
+.s-night { --deep: 5, 13, 30; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -38,23 +42,31 @@ body {
 
 /* ---------- Wallpaper ---------- */
 
-#wall {
+/* One mountain, four times of day (js/scene.js picks). Two layers, so a new sky fades in over the old one. */
+.wall {
   position: absolute;
   left: 0; top: 0; width: 1920px; height: 1080px;
-  background: #241450 url("../wallpapers/default.jpg") center / 1920px 1080px no-repeat;
+  background: center / 1920px 1080px no-repeat;
 }
+.wall.dawn { background-image: url("../wallpapers/dawn.jpg"); }
+.wall.day { background-image: url("../wallpapers/day.jpg"); }
+.wall.dusk { background-image: url("../wallpapers/default.jpg"); }
+.wall.night { background-image: url("../wallpapers/night.jpg"); }
+#wallNext { opacity: 0; }
+#wallNext.on { opacity: 1; transition: opacity 2400ms ease; }
 
 /* Lifts the pink glow and keeps text and tiles readable. */
 #shade {
   position: absolute;
   left: 0; top: 0; width: 100%; height: 100%;
   background:
-    radial-gradient(42% 46% at 72% 40%, rgba(255, 92, 210, 0.16) 0%, rgba(255, 92, 210, 0) 100%),
-    linear-gradient(180deg, rgba(14, 6, 40, 0.42) 0%, rgba(14, 6, 40, 0) 22%),
-    linear-gradient(180deg, rgba(10, 4, 30, 0) 52%, rgba(12, 6, 36, 0.45) 68%, rgba(8, 4, 26, 0.86) 100%);
+    linear-gradient(180deg, rgba(var(--deep), 0.46) 0%, rgba(var(--deep), 0) 24%),
+    linear-gradient(180deg, rgba(var(--deep), 0) 52%, rgba(var(--deep), 0.48) 68%, rgba(var(--deep), 0.88) 100%);
 }
 
-#stars { position: absolute; left: 0; top: 0; width: 100%; height: 480px; }
+#stars { position: absolute; left: 0; top: 0; width: 100%; height: 480px; transition: opacity 2400ms ease; }
+.s-dawn #stars { opacity: 0.35; }
+.s-day #stars { opacity: 0; }
 .star-layer { position: absolute; left: 0; top: 0; width: 2px; height: 2px; border-radius: 50%; }
 #starsA { animation: twinkle 5.5s ease-in-out infinite alternate; }
 #starsB { animation: twinkle 7s ease-in-out -3s infinite alternate-reverse; }
@@ -63,18 +75,24 @@ body {
 /* ---------- Frosted glass ---------- */
 
 .glass {
-  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.06) 100%), url("../wallpapers/default-blur.jpg");
+  --tint: linear-gradient(160deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.06) 100%);
+  background-image: var(--tint), url("../wallpapers/default-blur.jpg");
   background-size: 100% 100%, 1920px 1080px;
   background-repeat: no-repeat;
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 24px 60px rgba(8, 2, 30, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
+.s-dawn .glass { background-image: var(--tint), url("../wallpapers/dawn-blur.jpg"); }
+.s-day .glass { background-image: var(--tint), url("../wallpapers/day-blur.jpg"); }
+.s-night .glass { background-image: var(--tint), url("../wallpapers/night-blur.jpg"); }
+
 /* ---------- Greeting (top left) ---------- */
 
 #greeting { position: absolute; left: 96px; top: 74px; }
 #hello { font-size: 52px; font-weight: 700; letter-spacing: -0.01em; text-shadow: 0 2px 18px rgba(20, 0, 60, 0.45); }
-#today { margin-top: 6px; font-size: 28px; font-weight: 500; color: var(--text-2); }
+#today, #sleepNote { margin-top: 6px; font-size: 28px; font-weight: 500; color: var(--text-2); text-shadow: 0 2px 10px rgba(var(--deep), 0.6); }
+#sleepNote { color: #fff; }
 
 /* ---------- Orbs (top right) ---------- */
 
@@ -135,8 +153,7 @@ body {
   width: 414px;
   height: 372px;
   border-radius: 30px;
-  background-color: #2a1658;
-  background-image: linear-gradient(rgba(18, 8, 48, 0.5), rgba(18, 8, 48, 0.5)), url("../wallpapers/default-blur.jpg");
+  --tint: linear-gradient(rgba(var(--deep), 0.54), rgba(var(--deep), 0.54));
   background-position: 0 0, -1410px -300px;
   transition: opacity 500ms var(--ease-out), transform 600ms var(--ease-out);
 }
@@ -332,7 +349,7 @@ body {
 
 #scrim {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  background: rgba(10, 4, 30, 0.45);
+  background: rgba(var(--deep), 0.5);
   opacity: 0;
   visibility: hidden;
   transition: opacity 300ms ease, visibility 0s linear 300ms;
@@ -348,7 +365,7 @@ body {
   transition: opacity 260ms ease, transform 420ms var(--ease-out), visibility 0s linear 420ms;
 }
 /* Darker than the other glass, so the rows read over any part of the picture. */
-.sheet.glass { background-image: linear-gradient(rgba(16, 7, 42, 0.84), rgba(16, 7, 42, 0.84)), url("../wallpapers/default-blur.jpg"); }
+.sheet.glass { --tint: linear-gradient(rgba(var(--deep), 0.86), rgba(var(--deep), 0.86)); }
 .sheet.on { opacity: 1; visibility: visible; transition: opacity 260ms ease, transform 420ms var(--ease-out); }
 
 .sheet-title { font-size: 28px; font-weight: 700; color: var(--text-2); padding: 0 28px 18px; }
@@ -421,7 +438,7 @@ body {
   font-size: 25px;
   font-weight: 600;
   white-space: nowrap;
-  background: rgba(40, 24, 80, 0.92);
+  background: rgba(var(--deep), 0.94);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 18px 50px rgba(8, 2, 30, 0.45);
   opacity: 0;
@@ -444,24 +461,64 @@ body {
   transition: opacity 1400ms ease, visibility 0s linear 1400ms;
 }
 #saver.on { opacity: 1; visibility: visible; transition: opacity 1400ms ease; }
-#saverWall {
-  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  background: url("../wallpapers/default.jpg") center / cover no-repeat;
-  transform: scale(1.02);
-}
-#saver.on #saverWall { animation: kenburns 60s ease-in-out infinite alternate; }
+#saverWalls { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform: scale(1.02); }
+#saverWalls .wall { opacity: 0; transition: opacity 6000ms linear; }
+#saverWalls .wall.on { opacity: 1; }
+#saver.on #saverWalls { animation: kenburns 60s ease-in-out infinite alternate; }
 @keyframes kenburns {
   from { transform: scale(1.02) translate3d(0, 0, 0); }
   to   { transform: scale(1.14) translate3d(-40px, -20px, 0); }
 }
 #saverShade { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(200deg, rgba(0, 0, 0, 0) 40%, rgba(8, 2, 26, 0.75) 100%); }
+/* The clock never stays in one place for long, so it cannot mark the screen. */
+#saverClock { position: absolute; left: 110px; bottom: 116px; transition: opacity 1200ms ease; }
+#saverClock.away { opacity: 0; }
 #saverTime {
-  position: absolute;
-  left: 110px;
-  bottom: 170px;
+  line-height: 1.1;
   font-size: 176px;
   font-weight: 300;
   letter-spacing: -0.03em;
   text-shadow: 0 6px 40px rgba(0, 0, 0, 0.35);
 }
-#saverDate { position: absolute; left: 116px; bottom: 120px; font-size: 38px; font-weight: 500; color: var(--text-2); }
+#saverDate { margin: 4px 0 0 8px; font-size: 38px; font-weight: 500; color: rgba(255, 255, 255, 0.84); text-shadow: 0 3px 18px rgba(0, 0, 0, 0.45); }
+
+/* ---------- Opening an app: its tile comes to the middle of the screen ---------- */
+
+#opening {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  z-index: 25;
+  background: rgba(var(--deep), 0.93);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 260ms ease, visibility 0s linear 260ms;
+}
+#opening.on { opacity: 1; visibility: visible; transition: opacity 320ms ease; }
+#openingGlow { position: absolute; left: 360px; top: 0; width: 1200px; height: 1000px; opacity: 0.5; }
+#openingFace { left: 708px; top: 344px; width: 504px; height: 312px; border-radius: 44px; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.45); }
+#opening.on #openingFace { transition: transform 620ms var(--ease-out); }
+#openingFace .mono { font-size: 60px; padding: 0 40px; }
+#openingText { position: absolute; left: 0; width: 100%; top: 716px; text-align: center; font-size: 36px; font-weight: 600; }
+#opening.on #openingText { animation: breathe 1500ms ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 1; } to { opacity: 0.55; } }
+
+/* ---------- Phone remote: a code to scan ---------- */
+
+#link {
+  left: 640px; top: 170px; width: 640px; height: 740px;
+  padding: 40px 48px;
+  border-radius: 40px;
+  text-align: center;
+  background-position: 0 0, -640px -170px;
+  transform: translate3d(0, 24px, 0) scale(0.96);
+}
+#link.on { transform: translate3d(0, 0, 0) scale(1); }
+#link .sheet-title { font-size: 40px; color: var(--text); padding: 0 0 24px; }
+#linkCode { width: 400px; height: 400px; border-radius: 24px; background: #fff; image-rendering: pixelated; }
+#linkText { margin-top: 26px; font-size: 26px; line-height: 36px; color: var(--text-2); }
+#linkUrl { margin-top: 10px; font-size: 30px; font-weight: 700; }
+#link.off #linkCode { display: none; }
+#link.off #linkText { margin-top: 170px; font-size: 30px; line-height: 44px; }
+
+/* ---------- Nothing to show ---------- */
+
+#empty { position: absolute; left: 0; width: 100%; top: 820px; text-align: center; font-size: 32px; line-height: 46px; font-weight: 600; white-space: pre-line; }

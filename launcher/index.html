@@ -4,18 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=1920, height=1080, initial-scale=1, user-scalable=no">
   <title>Glass</title>
-  <link rel="preload" href="wallpapers/default.jpg" as="image">
+  <script src="js/scene.js"></script>
   <link rel="stylesheet" href="css/home.css">
 </head>
 <body>
   <div id="stage">
-    <div id="wall"></div>
+    <div id="wall" class="wall"></div>
+    <div id="wallNext" class="wall"></div>
     <div id="stars"><div class="star-layer" id="starsA"></div><div class="star-layer" id="starsB"></div></div>
     <div id="shade"></div>
 
     <header id="greeting">
       <div id="hello"></div>
       <div id="today"></div>
+      <div id="sleepNote"></div>
     </header>
 
     <div id="settingsBtn" class="orb glass" aria-label="Settings">
@@ -40,6 +42,7 @@
     </aside>
 
     <main id="grid"></main>
+    <div id="empty"></div>
 
     <div id="scrim"></div>
 
@@ -53,14 +56,29 @@
       <div id="settingsViewport"><div id="settingsRows"></div></div>
     </aside>
 
+    <aside id="link" class="sheet glass">
+      <div class="sheet-title">Phone remote</div>
+      <canvas id="linkCode" width="1" height="1"></canvas>
+      <div id="linkText"></div>
+      <div id="linkUrl"></div>
+    </aside>
+
+    <div id="opening">
+      <div id="openingGlow"></div>
+      <div id="openingFace" class="face"></div>
+      <div id="openingText"></div>
+    </div>
+
     <div id="banner"></div>
     <div id="toast"></div>
 
     <div id="saver">
-      <div id="saverWall"></div>
+      <div id="saverWalls"><div id="saverA" class="wall"></div><div id="saverB" class="wall"></div></div>
       <div id="saverShade"></div>
-      <div id="saverTime"></div>
-      <div id="saverDate"></div>
+      <div id="saverClock">
+        <div id="saverTime"></div>
+        <div id="saverDate"></div>
+      </div>
     </div>
   </div>
 

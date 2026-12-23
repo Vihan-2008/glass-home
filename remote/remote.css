@@ -1,4 +1,4 @@
-/* Glass Remote - iPhone / iPad / any browser. The night violet is the sky on the monitor's own screen. */
+/* Glass Remote - iPhone / iPad / any browser. Its colours are the sky on the monitor's own screen, by time of day. */
 :root {
   --bg: #120a2a;
   --surface: #261b4b;
@@ -11,12 +11,18 @@
   --red: #ff453a;
   --gray: #9a90b8;
   --accent: #c9b6ff;
+  --sheet: #1b1239;
+  --well: #0c0620;
+  --sky: url("/launcher/wallpapers/default-blur.jpg");
   --btn: 64px;
   --safe-top: max(env(safe-area-inset-top), 12px);
   --safe-bottom: max(env(safe-area-inset-bottom), 14px);
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   color-scheme: dark;
 }
+.s-dawn { --bg: #1c121d; --surface: #38263a; --surface-2: #6b465d; --text-2: #d9bfc8; --accent: #ffcbab; --sheet: #281a2a; --well: #130b14; --sky: url("/launcher/wallpapers/dawn-blur.jpg"); }
+.s-day { --bg: #0b1a29; --surface: #1a3147; --surface-2: #2f5575; --text-2: #b4cadb; --accent: #b3dcff; --sheet: #12253a; --well: #061019; --sky: url("/launcher/wallpapers/day-blur.jpg"); }
+.s-night { --bg: #070e1c; --surface: #15233d; --surface-2: #2a446d; --text-2: #aabbd4; --accent: #ffcf96; --sheet: #0e1a30; --well: #030811; --sky: url("/launcher/wallpapers/night-blur.jpg"); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -84,6 +90,8 @@ svg .fill { fill: var(--text); stroke: none; }
   justify-content: space-between;
   height: 48px;
 }
+.top-right { display: flex; flex: none; margin-left: 12px; }
+.top-right button + button { margin-left: 10px; }
 
 .pad-wrap {
   grid-area: pad;
@@ -166,7 +174,7 @@ svg .fill { fill: var(--text); stroke: none; }
     flex: 1;
     min-height: 0;
     margin-top: 30px;
-    background: #1b1239;
+    background: var(--sheet);
     border: 1px solid var(--line);
     border-radius: 24px;
     padding: 16px 16px 0;
@@ -195,7 +203,7 @@ svg .fill { fill: var(--text); stroke: none; }
 .pill {
   display: flex;
   align-items: center;
-  max-width: calc(100% - 60px);
+  min-width: 0;
   height: 36px;
   padding: 0 10px 0 12px;
   border-radius: 18px;
@@ -233,6 +241,10 @@ svg .fill { fill: var(--text); stroke: none; }
 .round.small { --btn: 44px; }
 .round.small svg { width: 20px; height: 20px; }
 .round.power svg { stroke: #ff6961; stroke-width: 2.2; }
+/* With a timer running, the moon makes room for the minutes that are left. */
+#sleepLeft:empty { display: none; }
+#sleepBtn.on { display: flex; align-items: center; justify-content: center; width: auto; padding: 0 14px 0 11px; border-radius: 22px; background: var(--accent); color: #1a1030; font-weight: 700; font-variant-numeric: tabular-nums; }
+#sleepBtn.on svg { stroke: #1a1030; fill: #1a1030; margin-right: 6px; }
 .active { transform: scale(0.92); background-color: var(--surface-2) !important; }
 
 /* ---------- Touch pad ---------- */
@@ -242,7 +254,7 @@ svg .fill { fill: var(--text); stroke: none; }
   width: min(100%, 360px);
   aspect-ratio: 1 / 1;
   border-radius: 22%;
-  background: linear-gradient(180deg, #3d2c78 0%, #261b4b 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.28) 100%), var(--sky) 60% 30% / 260% auto var(--surface-2);
   border: 1px solid var(--line);
   overflow: hidden;
   touch-action: none;
@@ -403,7 +415,7 @@ svg .fill { fill: var(--text); stroke: none; }
   max-width: calc(100% - 40px);
   padding: 11px 18px;
   border-radius: 20px;
-  background: #4a3a8c;
+  background: var(--surface-2);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -439,7 +451,7 @@ svg .fill { fill: var(--text); stroke: none; }
   overflow-y: auto;
   padding: 8px max(env(safe-area-inset-right), 20px) calc(var(--safe-bottom) + 12px) max(env(safe-area-inset-left), 20px);
   border-radius: 24px 24px 0 0;
-  background: #1b1239;
+  background: var(--sheet);
   border-top: 1px solid var(--line);
   transform: translateY(105%);
   transition: transform 380ms var(--ease);
@@ -503,7 +515,7 @@ svg .fill { fill: var(--text); stroke: none; }
   padding: 0 14px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: #0c0620;
+  background: var(--well);
   color: var(--text);
   font: inherit;
   font-size: 17px; /* 16px+ stops iOS zooming in on focus */
@@ -543,6 +555,13 @@ svg .fill { fill: var(--text); stroke: none; }
 }
 .list .meta { color: var(--text-2); font-size: 13px; }
 .list .empty { color: var(--text-2); padding: 6px 2px 10px; }
+
+/* ---------- Sleep timer ---------- */
+
+.times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.times button { height: 60px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: 17px; font-weight: 600; }
+.times button:active { background: var(--surface-2); }
+#sleepSheet .hint { margin: 0 2px; }
 
 /* ---------- App tiles ---------- */
 

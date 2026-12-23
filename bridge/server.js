@@ -21,6 +21,7 @@ const { SamsungTV } = require('./samsung-tv');
 const { scan, lanAddresses } = require('./discover');
 const store = require('./store');
 const { CATALOG, HOME_APPS } = require('../launcher/js/catalog.js');
+const { NAMES: SCENES } = require('../launcher/js/scene.js');
 
 const GLASS_APP_ID = 'GlassHome1.Home';
 const ROOT = path.resolve(__dirname, '..');
@@ -28,6 +29,7 @@ const KEY_RE = /^KEY_[A-Z0-9_]+$/;
 const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 const CMDS = { Click: 'Click', Press: 'Press', Release: 'Release' };
 const APPS_TTL_MS = 10 * 60 * 1000;
+const SLEEP_MAX_MIN = 240;
 
 function parseArgs(argv) {
   const out = {};
@@ -176,8 +178,31 @@ function serveStatic(req, res) {
 // ---------- Monitor connection ----------
 
 function statusPayload() {
-  if (tv) return { type: 'status', tv: tv.status() };
-  return { type: 'status', tv: { state: searching ? 'searching' : 'none' } };
+  const shared = { scene: config.scene || null, sleepIn: sleepTimer ? Math.max(1, sleepTimer.at - Date.now()) : 0 };
+  if (tv) return { type: 'status', tv: tv.status(), ...shared };
+  return { type: 'status', tv: { state: searching ? 'searching' : 'none' }, ...shared };
+}
+
+// ---------- Sleep timer ----------
+
+let sleepTimer = null; // { at, handle }
+
+function setSleep(minutes) {
+  if (sleepTimer) clearTimeout(sleepTimer.handle);
+  sleepTimer = null;
+  if (minutes > 0) {
+    const at = Date.now() + minutes * 60000;
+    sleepTimer = { at, handle: setTimeout(() => sleepNow(at), minutes * 60000) };
+  }
+  broadcast(statusPayload());
+}
+
+async function sleepNow(at) {
+  sleepTimer = null;
+  // If the PC itself was asleep, this runs whenever it wakes up: by then the moment has passed.
+  const late = Date.now() - at > 2 * 60000;
+  if (!late && tv && (await tv.turnOff())) console.log('  Sleep timer: monitor turned off');
+  broadcast(statusPayload());
 }
 
 function useTv(host, wsPort) {
@@ -188,6 +213,7 @@ function useTv(host, wsPort) {
   if (config.tvHost !== host) {
     config.token = null;
     config.mac = null;
+    setSleep(0); // the timer was for the other monitor
   }
   config.tvHost = host;
   config.tvWsPort = wsPort || config.tvWsPort || 8002;
@@ -318,7 +344,10 @@ async function probeApps(target) {
 /** The Home apps with the same official-logo tile art Glass shows on the monitor. */
 async function appList(force) {
   await resolveApps(force);
-  return HOME.map((c) => ({
+  // In the order they are arranged on the monitor; anything hidden there comes last.
+  const order = config.order || [];
+  const place = (c) => (order.includes(c.key) ? order.indexOf(c.key) : HOME.length + HOME.indexOf(c));
+  return [...HOME].sort((a, b) => place(a) - place(b)).map((c) => ({
     key: c.key,
     name: c.name,
     color: c.color,
@@ -386,11 +415,46 @@ function onScreenReport(sock, msg) {
     sock.lastSummary = summary;
     if (process.env.GLASS_DEBUG) console.log('  Glass apps:', msg.apps.map((a) => `${a.key}=${a.name} (${a.id})`).join(' | '));
   }
+  rememberLook(msg);
   sock.isScreen = true;
   sock.screenVisible = !!msg.visible;
   if (sock.screenVisible && pendingLaunch && Date.now() - pendingLaunch.at < GLASS_WAIT_MS) {
     send(sock, { type: 'launch', key: pendingLaunch.key });
     pendingLaunch = null;
+  }
+}
+
+/** The phones follow the monitor: the same time of day, the apps in the same order. */
+function rememberLook(msg) {
+  const scene = SCENES.includes(msg.scene) ? msg.scene : config.scene;
+  const order = Array.isArray(msg.order) && msg.order.length
+    ? [...new Set(msg.order.filter((k) => HOME_APPS.includes(k)))] : config.order;
+  const newScene = scene !== config.scene;
+  const newOrder = String(order) !== String(config.order);
+  if (!newScene && !newOrder) return;
+  config.scene = scene;
+  config.order = order;
+  store.save(config, CONFIG_NAME);
+  if (newScene) broadcast(statusPayload());
+  if (newOrder && tv) appList(false).then((apps) => broadcast({ type: 'apps', apps })).catch(() => {});
+}
+
+/** The remote's address as this client can reach it, and the same as a code to scan. */
+function linkPayload(sock) {
+  let host = String(sock.localAddress || '').replace(/^::ffff:/, '');
+  if (!isLanIPv4(host) || host.startsWith('127.')) host = (lanAddresses()[0] || { address: 'localhost' }).address;
+  const url = `http://${host}:${PORT}`;
+  try {
+    const QRCode = require('qrcode-terminal/vendor/QRCode');
+    const level = require('qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel');
+    const qr = new QRCode(-1, level.M);
+    qr.addData(url);
+    qr.make();
+    const n = qr.getModuleCount();
+    const rows = Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (qr.isDark(y, x) ? '1' : '0')).join(''));
+    return { type: 'link', url, rows };
+  } catch {
+    return { type: 'link', url, rows: [] };
   }
 }
 
@@ -446,6 +510,16 @@ async function handle(sock, msg) {
       if (!tv) return notConnected(sock);
       await tv.power();
       return;
+    case 'sleep': {
+      const { minutes } = msg;
+      if (!(Number.isInteger(minutes) && minutes >= 0 && minutes <= SLEEP_MAX_MIN)) return;
+      if (minutes && (!tv || !tv.ready)) return notConnected(sock);
+      setSleep(minutes);
+      return;
+    }
+    case 'link':
+      send(sock, linkPayload(sock));
+      return;
     case 'scan': {
       const tvs = await (searching ? Promise.resolve([]) : autoSelectOrList());
       send(sock, { type: 'scan', tvs, current: tv ? tv.host : null });
@@ -480,7 +554,8 @@ async function autoSelectOrList() {
   try { return await scan(); } finally { searching = false; }
 }
 
-wss.on('connection', (sock) => {
+wss.on('connection', (sock, req) => {
+  sock.localAddress = req.socket.localAddress;
   send(sock, statusPayload());
   sock.on('message', (raw) => {
     let msg;
