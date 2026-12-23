@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#120a2a">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -44,26 +44,27 @@
 
     <section class="side">
       <div class="controls">
-        <button class="round" type="button" data-key="KEY_RETURN" aria-label="Back">
-          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        <button class="key" type="button" data-key="KEY_RETURN">
+          <span class="round"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>Back
         </button>
-        <button id="homeBtn" class="round" type="button" aria-label="Home (hold for Samsung Home)">
-          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8.5 20.5h7"/></svg>
+        <button class="key" type="button" id="homeBtn" aria-label="Home (hold for Samsung Home)">
+          <span class="round"><svg viewBox="0 0 24 24"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></span>Home
         </button>
-        <button id="playBtn" class="round" type="button" aria-label="Play or pause">
-          <svg viewBox="0 0 24 24"><path class="fill" d="M3.5 6.5v11l8-5.5z"/><path d="M15.5 6.5v11M20 6.5v11"/></svg>
+        <button class="key" type="button" id="playBtn">
+          <span class="round"><svg viewBox="0 0 24 24"><path class="fill" d="M3.5 6.5v11l8-5.5z"/><path d="M15.5 6.5v11M20 6.5v11"/></svg></span>Play or pause
+        </button>
+        <button class="key" type="button" data-key="KEY_MUTE">
+          <span class="round"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></span>Mute
         </button>
         <div class="rocker">
-          <button type="button" data-key="KEY_VOLUP" data-repeat aria-label="Volume up">
-            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
           <button type="button" data-key="KEY_VOLDOWN" data-repeat aria-label="Volume down">
             <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
           </button>
+          <span aria-hidden="true">Volume</span>
+          <button type="button" data-key="KEY_VOLUP" data-repeat aria-label="Volume up">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
         </div>
-        <button class="round" type="button" data-key="KEY_MUTE" aria-label="Mute">
-          <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
-        </button>
       </div>
 
       <section class="apps-inline" aria-label="Apps">

@@ -442,6 +442,7 @@
   function openSettings() {
     mode = 'settings';
     settingsState.index = 0;
+    settingsState.sure = false;
     renderSettings();
     els.scrim.classList.add('on');
     els.settings.classList.add('on');
@@ -476,7 +477,9 @@
       resetIdle();
       renderSettings();
     } });
-    rows.push({ label: 'Reset layout', value: '', danger: true, act: function () {
+    rows.push({ label: 'Reset layout', value: settingsState.sure ? 'Press OK again' : '', danger: true, act: function () {
+      if (!settingsState.sure) { settingsState.sure = true; renderSettings(); return; }
+      settingsState.sure = false;
       prefs.order = [];
       prefs.hidden = {};
       Platform.savePrefs(prefs);
@@ -643,6 +646,7 @@
     } else if (mode === 'settings') {
       if (dir === 'up' || dir === 'down') {
         settingsState.index = clamp(settingsState.index + (dir === 'down' ? 1 : -1), 0, settingsState.rows.length - 1);
+        if (settingsState.sure) { settingsState.sure = false; renderSettings(); } // moving away calls off the reset
         paintSettings();
       } else if (dir === 'right') {
         closeSettings();

@@ -154,15 +154,19 @@ function serveStatic(req, res) {
       res.writeHead(403).end();
       return;
     }
-    fs.readFile(file, (err, data) => {
-      if (err) {
-        res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
-        return;
-      }
-      res.writeHead(200, {
-        'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-        'Cache-Control': 'no-cache',
-      }).end(data);
+    const notFound = () => res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
+    fs.stat(file, (err, st) => {
+      if (err || !st.isFile()) return notFound();
+      // The phone keeps its copy and asks each time whether it is still the current one: an unchanged file
+      // costs a short "not modified" answer instead of the whole download, and an update still shows at once.
+      const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+      const headers = { 'Cache-Control': 'no-cache', ETag: etag };
+      if (req.headers['if-none-match'] === etag) return res.writeHead(304, headers).end();
+      fs.readFile(file, (err, data) => {
+        if (err) return notFound();
+        headers['Content-Type'] = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+        res.writeHead(200, headers).end(data);
+      });
     });
     return;
   }
