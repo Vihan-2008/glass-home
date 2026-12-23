@@ -33,14 +33,14 @@
 
   // ---------- State ----------
   var els = {};
-  var prefs = Platform.loadPrefs({ order: [], hidden: {}, showOthers: false, saverMinutes: 10 });
+  var prefs = Platform.loadPrefs({ order: [], hidden: {}, showOthers: false, saverMinutes: 10, scene: 'auto', clock24: null });
   var HOME_APPS = window.GLASS_HOME_APPS || [];
   var bridge = null;
   var allApps = [];
   var items = [];
   var tiles = {};
   var focus = 0;
-  var mode = 'grid'; // grid | top | menu | move | settings | saver
+  var mode = 'grid'; // grid | top | menu | move | pick | settings | link | opening | saver
   var menu = { rows: [], index: 0 };
   var settingsState = { rows: [], index: 0 };
   var lastMoveAt = 0;
@@ -49,6 +49,11 @@
   var idleTimer = null;
   var info = { timer: null, shownId: null };
   var toastTimer = null;
+  var openingTimer = null;
+  var wallTimer = null;
+  var scene = null;      // the time of day on screen
+  var saver = { layer: 0, scene: 0, timer: null };
+  var sleep = { at: 0, warned: false }; // when the phone's sleep timer turns the monitor off
   var settingsItem = { id: '__settings__', name: 'Settings', kind: 'Arrange, hide and restore apps', isSettings: true };
 
   // ---------- Helpers ----------
@@ -223,7 +228,10 @@
     var label = el('div', 'tile-label');
     label.textContent = item.name;
     fillFace(face, item, true);
-    lift.appendChild(el('div', 'tile-shadow'));
+    var shadow = el('div', 'tile-shadow');
+    // Lit from below in the app's own colour.
+    if (item.color) shadow.style.boxShadow = '0 24px 46px rgba(' + hexToRgb(item.color).join(',') + ', 0.5)';
+    lift.appendChild(shadow);
     lift.appendChild(el('div', 'tile-ring'));
     lift.appendChild(face);
     nudge.appendChild(lift);
@@ -249,6 +257,10 @@
       }
     });
     layout();
+    els.info.style.visibility = items.length || !loaded ? '' : 'hidden';
+    els.empty.textContent = items.length || !loaded ? '' : allApps.length ?
+      'Every app is hidden.\nPress Up, then OK, to bring them back in Settings.' :
+      'Glass couldn’t read the monitor’s list of apps.\nPress OK to try again.';
   }
 
   function layout() {
@@ -356,20 +368,54 @@
     var t = tiles[item.id];
     t.root.classList.add('pressed');
     setTimeout(function () { t.root.classList.remove('pressed'); }, 170);
-    toast('Opening ' + item.name);
-    Platform.launch(item, function () { toast('Couldn’t open ' + item.name); });
+    openApp(item);
+  }
+
+  // The tile grows to the middle of the screen and waits there while the
+  // monitor starts the app, which can take several seconds.
+  function openApp(item) {
+    var name = item.name;
+    if (mode !== 'grid') toast('Opening ' + name);
+    else {
+      var t = tiles[item.id];
+      var face = els.openingFace;
+      mode = 'opening';
+      fillFace(face, item, false);
+      if (t) {
+        var i = items.indexOf(item);
+        var x = GRID_LEFT + (i % COLS) * (TILE_W + GAP_X) + TILE_W / 2 - 960;
+        var y = GRID_TOP + (Math.floor(i / COLS) - Math.floor(focus / COLS)) * ROW_PITCH + 52 - 500;
+        face.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + (TILE_W * 1.13 / 504) + ')';
+        void face.offsetWidth; // start from the tile
+      }
+      els.openingGlow.style.background = 'radial-gradient(closest-side, ' + item.color + ', rgba(0, 0, 0, 0))';
+      els.openingText.textContent = 'Opening ' + name;
+      els.opening.classList.add('on');
+      face.style.transform = 'translate3d(0,0,0) scale(1)';
+      clearTimeout(openingTimer);
+      openingTimer = setTimeout(closeOpening, Platform.isTizen ? 16000 : 2200);
+    }
+    Platform.launch(item, function () { closeOpening(); toast('Couldn’t open ' + name); });
+  }
+
+  function closeOpening() {
+    clearTimeout(openingTimer);
+    els.opening.classList.remove('on');
+    if (mode === 'opening') mode = 'grid';
   }
 
   function saveOrder() {
     prefs.order = items.map(function (it) { return it.id; });
     Platform.savePrefs(prefs);
+    reportToBridge();
   }
 
   function hideApp(item) {
     prefs.hidden[item.id] = true;
     Platform.savePrefs(prefs);
     rebuild(true);
-    toast(item.name + ' hidden · restore it in Settings');
+    reportToBridge();
+    toast(item.name + ' is hidden. Settings can bring it back.');
   }
 
   function rebuild(keepFocusIndex) {
@@ -389,6 +435,7 @@
     menu.index = 0;
     menu.rows = [
       { label: 'Move', act: function () { closeMenu(); startMove(); } },
+      { label: 'Move to the front', act: function () { closeMenu(); toFront(); } },
       { label: 'Hide from Home', act: function () { closeMenu(); hideApp(item); } },
       { label: 'Cancel', act: closeMenu }
     ];
@@ -431,6 +478,13 @@
     setFocus(target, dir);
   }
 
+  function toFront() {
+    items.unshift(items.splice(focus, 1)[0]);
+    layout();
+    setFocus(0, 'left');
+    saveOrder();
+  }
+
   function endMove() {
     mode = 'grid';
     tiles[items[focus].id].root.classList.remove('moving');
@@ -456,6 +510,20 @@
 
   function renderSettings() {
     var rows = [];
+    rows.push({ label: 'Scene', value: SCENE_NAMES[prefs.scene] || SCENE_NAMES.auto, act: function () {
+      var steps = ['auto'].concat(Scene.NAMES);
+      prefs.scene = steps[(steps.indexOf(prefs.scene) + 1) % steps.length];
+      Platform.savePrefs(prefs);
+      showScene();
+      renderSettings();
+    } });
+    rows.push({ label: 'Clock', value: uses24() ? '24-hour' : '12-hour', act: function () {
+      prefs.clock24 = !uses24();
+      Platform.savePrefs(prefs);
+      paintClock();
+      renderSettings();
+    } });
+    rows.push({ label: 'Phone remote', value: 'Show code', act: openLink });
     rows.push({ label: 'Other apps', value: prefs.showOthers ? 'Shown' : 'Hidden', act: function () {
       prefs.showOthers = !prefs.showOthers;
       Platform.savePrefs(prefs);
@@ -484,6 +552,7 @@
       prefs.hidden = {};
       Platform.savePrefs(prefs);
       rebuild(false);
+      reportToBridge();
       renderSettings();
       toast('Home layout reset');
     } });
@@ -496,6 +565,7 @@
           delete prefs.hidden[a.id];
           Platform.savePrefs(prefs);
           rebuild(true);
+          reportToBridge();
           renderSettings();
         } });
       });
@@ -534,6 +604,42 @@
     els.settingsRows.style.transform = 'translate3d(0,' + (-shift) + 'px,0)';
   }
 
+  // ---------- Phone remote: a code to scan ----------
+  function openLink() {
+    mode = 'link';
+    els.settings.classList.remove('on');
+    els.link.classList.add('on');
+    // Until the PC answers, say what is missing.
+    els.link.classList.add('off');
+    els.linkText.textContent = 'Start Glass Remote on your PC. The code for your phone shows up here once it’s running.';
+    els.linkUrl.textContent = '';
+    bridge.send({ type: 'link' });
+  }
+
+  function showLink(msg) {
+    if (mode !== 'link' || !msg.rows || !msg.rows.length) return;
+    var n = msg.rows.length;
+    var quiet = 3; // the white edge a camera needs
+    var ctx = els.linkCode.getContext('2d');
+    var px = 8;
+    els.linkCode.width = els.linkCode.height = (n + quiet * 2) * px;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, els.linkCode.width, els.linkCode.width);
+    ctx.fillStyle = '#0b0718';
+    msg.rows.forEach(function (row, y) {
+      for (var x = 0; x < n; x++) if (row.charAt(x) === '1') ctx.fillRect((x + quiet) * px, (y + quiet) * px, px, px);
+    });
+    els.link.classList.remove('off');
+    els.linkText.textContent = 'Point your phone’s camera at the code. Your phone needs to be on the same Wi-Fi.';
+    els.linkUrl.textContent = msg.url;
+  }
+
+  function closeLink() {
+    els.link.classList.remove('on');
+    mode = 'settings';
+    els.settings.classList.add('on');
+  }
+
   // ---------- Toast / banner ----------
   function toast(text) {
     els.toast.textContent = text;
@@ -550,19 +656,22 @@
   // ---------- Clock, greeting, stars, screensaver ----------
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
+  // The monitor's own habit until someone chooses in Settings.
+  function uses24() {
+    if (prefs.clock24 !== null) return prefs.clock24;
+    try { return !/[ap]\.?\s?m/i.test(new Date().toLocaleTimeString([], { hour: 'numeric' })); } catch (e) { return true; }
+  }
+
   function timeText(d) {
-    try {
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s*[AaPp]\.?\s?[Mm]\.?$/, '');
-    } catch (e) {
-      return d.getHours() + ':' + pad2(d.getMinutes());
-    }
+    var h = d.getHours();
+    return (uses24() ? pad2(h) : String(h % 12 || 12)) + ':' + pad2(d.getMinutes());
   }
 
   function dateText(d, opts, fallback) {
     try { return d.toLocaleDateString([], opts); } catch (e) { return fallback; }
   }
 
-  function tickClock() {
+  function paintClock() {
     var d = new Date();
     var h = d.getHours();
     els.hello.textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -571,7 +680,56 @@
     els.clockLabel.textContent = dateText(d, { weekday: 'long' }, '');
     els.saverTime.textContent = timeText(d);
     els.saverDate.textContent = dateText(d, { weekday: 'long', month: 'long', day: 'numeric' }, d.toDateString());
-    setTimeout(tickClock, (60 - d.getSeconds()) * 1000 + 50);
+    paintSleep();
+  }
+
+  function tickClock() {
+    paintClock();
+    showScene();
+    if (mode === 'saver' && new Date().getMinutes() % 3 === 0) moveSaverClock();
+    setTimeout(tickClock, (60 - new Date().getSeconds()) * 1000 + 50);
+  }
+
+  // The phone's sleep timer, so nobody in the room is surprised by it.
+  function paintSleep() {
+    var left = sleep.at - now();
+    els.sleepNote.textContent = left > 0 ? 'Turns off at ' + timeText(new Date(sleep.at)) : '';
+    if (left > 0 && left < 65000 && !sleep.warned) {
+      sleep.warned = true;
+      toast('Turning off in a minute');
+    }
+  }
+
+  // ---------- Scene: the time of day on the mountain ----------
+  var SCENE_NAMES = { auto: 'Follows the day', dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' };
+
+  function wallFile(name) { return 'wallpapers/' + (name === 'dusk' ? 'default' : name) + '.jpg'; }
+
+  function withImage(name, done) {
+    var img = new Image();
+    img.onload = img.onerror = done;
+    img.src = wallFile(name);
+  }
+
+  function showScene() {
+    var next = Scene.pick(prefs.scene);
+    if (next === scene) return;
+    var first = scene === null;
+    scene = next;
+    if (first) { els.wall.className = 'wall ' + next; Scene.paint(next); return; }
+    withImage(next, function () {
+      if (scene !== next) return; // changed again meanwhile
+      clearTimeout(wallTimer);
+      els.wallNext.className = 'wall ' + next;
+      void els.wallNext.offsetWidth;
+      els.wallNext.classList.add('on');
+      Scene.paint(next);
+      wallTimer = setTimeout(function () {
+        els.wall.className = 'wall ' + next;
+        els.wallNext.className = 'wall';
+      }, 2500);
+    });
+    reportToBridge();
   }
 
   // A light star field in the upper sky: one element per layer, many
@@ -603,10 +761,40 @@
     if ((mode !== 'grid' && mode !== 'top') || document.hidden) { resetIdle(); return; }
     els.saver.dataset.prev = mode;
     mode = 'saver';
+    saver.scene = Scene.NAMES.indexOf(scene);
+    els.saverA.className = 'wall on ' + scene;
+    els.saverB.className = 'wall';
+    saver.layer = 0;
     els.saver.classList.add('on');
+    saver.timer = setInterval(nextSaverScene, 75000);
+  }
+
+  // Dawn, day, dusk, night: a slow walk through the day.
+  function nextSaverScene() {
+    saver.scene = (saver.scene + 1) % Scene.NAMES.length;
+    var name = Scene.NAMES[saver.scene];
+    withImage(name, function () {
+      if (mode !== 'saver') return;
+      saver.layer = 1 - saver.layer;
+      var on = saver.layer ? els.saverB : els.saverA;
+      var off = saver.layer ? els.saverA : els.saverB;
+      on.className = 'wall ' + name;
+      void on.offsetWidth;
+      on.classList.add('on');
+      off.classList.remove('on');
+    });
+  }
+
+  function moveSaverClock() {
+    els.saverClock.classList.add('away');
+    setTimeout(function () {
+      els.saverClock.style.transform = 'translate3d(' + Math.round(Math.random() * 1000) + 'px,' + -Math.round(Math.random() * 640) + 'px,0)';
+      els.saverClock.classList.remove('away');
+    }, 1300);
   }
 
   function hideSaver() {
+    clearInterval(saver.timer);
     mode = els.saver.dataset.prev || 'grid';
     els.saver.classList.remove('on');
     resetIdle();
@@ -660,6 +848,7 @@
     else if (mode === 'top') openSettings();
     else if (mode === 'menu') menu.rows[menu.index].act();
     else if (mode === 'settings') settingsState.rows[settingsState.index].act();
+    else if (mode === 'link') closeLink();
     else if (mode === 'move') endMove();
   }
 
@@ -671,6 +860,7 @@
   function onBack() {
     if (mode === 'menu') closeMenu();
     else if (mode === 'settings') closeSettings();
+    else if (mode === 'link') closeLink();
     else if (mode === 'move') endMove();
     else if (mode === 'pick') { banner(''); mode = 'grid'; }
     else if (mode === 'top') leaveTop();
@@ -686,8 +876,10 @@
   function keyDown(code, isRepeat) {
     resetIdle();
     if (mode === 'saver') { hideSaver(); return true; }
+    if (mode === 'opening') { closeOpening(); return true; }
     if (!items.length && mode === 'grid') {
       if (code === KEY.UP) { focusTop(); return true; }
+      if (code === KEY.OK && !isRepeat) { loadApps(false); return true; }
       return false;
     }
 
@@ -740,6 +932,8 @@
     bridge.send({
       type: 'screen',
       visible: !document.hidden,
+      scene: scene,
+      order: items.map(function (a) { return a.key; }).filter(Boolean),
       apps: allApps.filter(function (a) { return a.key; }).map(function (a) {
         return { key: a.key, id: a.id, name: a.name };
       })
@@ -747,12 +941,19 @@
   }
 
   function onBridgeMessage(msg) {
+    if (msg.type === 'link') { showLink(msg); return; }
+    if (msg.type === 'status') {
+      sleep.at = msg.sleepIn ? now() + msg.sleepIn : 0;
+      if (!msg.sleepIn || msg.sleepIn > 65000) sleep.warned = false;
+      paintSleep();
+      return;
+    }
     if (msg.type !== 'launch' || !msg.key) return;
     var app = null;
     for (var i = 0; i < allApps.length; i++) if (allApps[i].key === msg.key) app = allApps[i];
     if (!app) { toast('That app isn’t installed on this monitor'); return; }
-    toast('Opening ' + app.name);
-    Platform.launch(app, function () { toast('Couldn’t open ' + app.name); });
+    if (mode === 'saver') hideSaver();
+    openApp(app);
   }
 
   // ---------- Boot ----------
@@ -765,6 +966,7 @@
   }
 
   var shownIds = null; // ids of the app list currently on screen
+  var loaded = false;  // the monitor has answered at least once
 
   function applyList(list, initial) {
     shownIds = list.map(function (a) { return a.id; }).join('|');
@@ -784,18 +986,19 @@
       if (cached.length) applyList(cached, true);
     }
     Platform.getApps(function (list) {
+      loaded = true;
       var ids = list.map(function (a) { return a.id; }).join('|');
-      if (ids !== shownIds) applyList(list, shownIds === null);
+      if (ids !== shownIds || !items.length) applyList(list, shownIds === null);
       reportToBridge();
-      if (first && !items.length) toast('No apps found');
     });
   }
 
   function init() {
-    ['stage', 'grid', 'starsA', 'starsB', 'hello', 'today', 'settingsBtn', 'clock', 'clockLabel',
+    ['stage', 'wall', 'wallNext', 'grid', 'empty', 'sleepNote', 'starsA', 'starsB', 'hello', 'today', 'settingsBtn', 'clock', 'clockLabel',
       'info', 'infoBody', 'infoArt', 'infoName', 'infoKind', 'infoHint2',
       'scrim', 'menu', 'menuTitle', 'menuItems', 'settings', 'settingsViewport', 'settingsRows',
-      'banner', 'toast', 'saver', 'saverTime', 'saverDate'].forEach(function (id) {
+      'link', 'linkCode', 'linkText', 'linkUrl', 'opening', 'openingGlow', 'openingFace', 'openingText',
+      'banner', 'toast', 'saver', 'saverA', 'saverB', 'saverClock', 'saverTime', 'saverDate'].forEach(function (id) {
       els[id] = $(id);
     });
 
@@ -821,6 +1024,9 @@
       }
       ok.down = false;
       clearTimeout(ok.timer);
+      closeOpening();
+      paintClock();
+      showScene();
       if (mode === 'saver') hideSaver();
       resetIdle();
       if (bridge) { bridge.wake(); reportToBridge(); }
@@ -828,7 +1034,10 @@
     });
 
     bridge = Platform.connectBridge(onBridgeMessage);
-    bridge.onOpen(reportToBridge);
+    bridge.onOpen(function () {
+      reportToBridge();
+      if (mode === 'link') bridge.send({ type: 'link' });
+    });
     Platform.connectDevScreen(remoteKey, remoteLaunch);
     loadApps(true);
   }

@@ -1,1 +1,2 @@
 ﻿default.jpg - photo by Leandra Rieger on Unsplash (https://unsplash.com/photos/viwRTe3wee8), Unsplash License. Cropped to 1920x1080.
+dawn.jpg, day.jpg, night.jpg - the same photo, regraded for other times of day.

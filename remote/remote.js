@@ -87,6 +87,8 @@
         tv = msg.tv || { state: 'none' };
         renderStatus();
         renderTvInfo();
+        renderSleep(msg.sleepIn || 0);
+        paintScene(msg.scene);
         if (tv.state === 'connected' && was !== 'connected' && (appsOnPage.matches || isOpen('appsSheet'))) requestApps();
         if (tv.state === 'none' && was !== 'none') appsLoaded = false;
         break;
@@ -129,6 +131,34 @@
     banner.classList.toggle('on', !!s.banner);
     banner.classList.toggle('error', !!s.error);
   }
+
+  // ---------- The monitor's sky ----------
+  let sky = null; // what the monitor shows; without it, the time of day here
+  function paintScene(name) {
+    if (name !== undefined) sky = name;
+    if (!window.Scene) return;
+    Scene.paint(Scene.pick(sky));
+    $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  }
+
+  // ---------- Sleep timer (counted on the PC) ----------
+  let sleepAt = 0;
+  let sleepAsked = false;
+  function renderSleep(leftMs) {
+    if (leftMs !== undefined) sleepAt = leftMs ? Date.now() + leftMs : 0;
+    const left = Math.max(0, sleepAt - Date.now());
+    const btn = $('#sleepBtn');
+    btn.classList.toggle('on', left > 0);
+    $('#sleepLeft').textContent = left > 0 ? `${Math.ceil(left / 60000)} min` : '';
+    btn.setAttribute('aria-label', left > 0 ? `Sleep timer, ${Math.ceil(left / 60000)} minutes left` : 'Sleep timer');
+    $('#sleepOff').hidden = !(left > 0);
+    if (leftMs !== undefined && sleepAsked) {
+      sleepAsked = false;
+      const at = new Date(sleepAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      toast(sleepAt ? `The monitor turns off at ${at}` : 'The monitor stays on');
+    }
+  }
+  setInterval(() => { if (sleepAt) renderSleep(); }, 10000);
 
   // ---------- Toast ----------
   let toastTimer = null;
@@ -398,6 +428,7 @@
       // The app's own official logo, same artwork as on the monitor.
       const img = document.createElement('img');
       img.alt = '';
+      img.loading = 'lazy';
       img.className = `logo fit-${app.fit}${app.crop ? ' crop' : ''}`;
       img.style[app.fit === 'h' ? 'height' : 'width'] = `${app.size}%`;
       img.onerror = () => { img.remove(); showName(); };
@@ -442,6 +473,16 @@
     requestApps();
   });
   $$('[data-refresh-apps]').forEach((b) => b.addEventListener('click', () => { appsLoaded = false; requestApps(true); }));
+
+  // ---------- Sleep timer sheet ----------
+  $('#sleepBtn').addEventListener('click', () => { haptic(); openSheet('sleepSheet'); });
+  const setSleep = (minutes) => {
+    haptic();
+    sleepAsked = send({ type: 'sleep', minutes }); // shown as set only once the PC says so
+    closeSheets();
+  };
+  $$('[data-sleep]').forEach((b) => b.addEventListener('click', () => setSleep(Number(b.dataset.sleep))));
+  $('#sleepOff').addEventListener('click', () => setSleep(0));
 
   // ---------- Keyboard ----------
   $('#kbBtn').addEventListener('click', () => {
@@ -559,5 +600,6 @@
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 
   renderStatus();
+  paintScene();
   connect();
 })();

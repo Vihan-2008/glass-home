@@ -273,6 +273,14 @@ class SamsungTV extends EventEmitter {
     return true;
   }
 
+  /** Turns the monitor off, and never on: KEY_POWER is a toggle, so a screen that is already off is left alone. */
+  async turnOff() {
+    let info;
+    try { info = await this.refreshInfo(); } catch { return false; } // unreachable: off already
+    if (info.power && info.power !== 'on') return false;
+    return !!this.sendKey('KEY_POWER');
+  }
+
   wake() {
     if (!this.mac) return false;
     const mac = Buffer.from(this.mac.replace(/[^0-9a-f]/gi, ''), 'hex');
