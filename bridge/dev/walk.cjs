@@ -49,7 +49,7 @@ async function walk(b, tag) {
     ['phone', p],
   ]) {
     x.on('pageerror', (e) => errs.push(n + ' ' + e.message));
-    x.on('console', (m) => m.type() === 'error' && errs.push(n + ' ' + m.text().slice(0, 160)));
+    x.on('console', (m) => m.type() === 'error' && !m.location().url.endsWith('/favicon.ico') && errs.push(n + ' ' + m.text().slice(0, 160)));
     x.on('response', (r) => r.status() >= 400 && errs.push(n + ' ' + r.status() + ' ' + r.url()));
   }
   const S = (x, n) => x.screenshot({ path: path.join(PICTURES, `${n}.png`) });
