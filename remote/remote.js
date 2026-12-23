@@ -6,6 +6,8 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const DIR_KEYS = { up: 'KEY_UP', down: 'KEY_DOWN', left: 'KEY_LEFT', right: 'KEY_RIGHT' };
   const wideLayout = window.matchMedia('(min-width: 740px) and (min-height: 600px)');
+  // Apps are on the page itself: as a panel on a tablet, as a row on all but the shortest phones.
+  const appsOnPage = window.matchMedia('(min-width: 740px) and (min-height: 600px), (min-height: 701px)');
 
   // ---------- Haptics ----------
   // Android: Vibration API. iPhone (iOS 18+): toggling a hidden <input switch>
@@ -85,7 +87,7 @@
         tv = msg.tv || { state: 'none' };
         renderStatus();
         renderTvInfo();
-        if (tv.state === 'connected' && was !== 'connected' && (wideLayout.matches || isOpen('appsSheet'))) requestApps();
+        if (tv.state === 'connected' && was !== 'connected' && (appsOnPage.matches || isOpen('appsSheet'))) requestApps();
         if (tv.state === 'none' && was !== 'none') appsLoaded = false;
         break;
       }
@@ -430,10 +432,10 @@
     });
   }
 
-  // Rotating an iPad into the two-column layout shows the apps panel.
-  const onLayoutChange = () => { if (wideLayout.matches && !appsLoaded && tv.state === 'connected') requestApps(); };
-  if (wideLayout.addEventListener) wideLayout.addEventListener('change', onLayoutChange);
-  else wideLayout.addListener(onLayoutChange);
+  // Turning the device can bring the apps onto the page.
+  const onLayoutChange = () => { if (appsOnPage.matches && !appsLoaded && tv.state === 'connected') requestApps(); };
+  if (appsOnPage.addEventListener) appsOnPage.addEventListener('change', onLayoutChange);
+  else appsOnPage.addListener(onLayoutChange);
 
   $('#appsBtn').addEventListener('click', () => {
     openSheet('appsSheet');

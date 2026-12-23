@@ -1,16 +1,16 @@
-/* Glass Remote - iPhone / iPad / any browser. */
+/* Glass Remote - iPhone / iPad / any browser. The night violet is the sky on the monitor's own screen. */
 :root {
-  --bg: #000;
-  --surface: #1c1c1f;
-  --surface-2: #2a2a2e;
-  --line: rgba(255, 255, 255, 0.07);
-  --text: #f2f2f7;
-  --text-2: rgba(235, 235, 245, 0.6);
+  --bg: #120a2a;
+  --surface: #261b4b;
+  --surface-2: #46358a;
+  --line: rgba(222, 210, 255, 0.14);
+  --text: #f6f3ff;
+  --text-2: #bdb2de;
   --green: #30d158;
   --orange: #ff9f0a;
   --red: #ff453a;
-  --gray: #8e8e93;
-  --blue: #0a84ff;
+  --gray: #9a90b8;
+  --accent: #c9b6ff;
   --btn: 64px;
   --safe-top: max(env(safe-area-inset-top), 12px);
   --safe-bottom: max(env(safe-area-inset-bottom), 14px);
@@ -49,6 +49,8 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+::selection { background: var(--accent); color: #1a1030; }
 
 svg {
   width: 26px;
@@ -107,7 +109,22 @@ svg .fill { fill: var(--text); stroke: none; }
   padding-top: 8px;
 }
 
-.apps-inline { display: none; }
+/* Phones: the first apps sit in a row under the buttons, the rest behind Apps. */
+.apps-inline { width: 100%; }
+.apps-inline .section-head { display: none; }
+.apps-inline .apps-grid {
+  display: flex;
+  gap: 10px;
+  margin: 16px -20px 0;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.apps-inline .apps-grid::-webkit-scrollbar { display: none; }
+.apps-inline .app { flex: 0 0 84px; }
+.apps-inline .app .label { display: none; }
+.apps-inline .apps-empty { padding: 14px 0; }
+@media (max-height: 700px) { .apps-inline { display: none; } }
 
 /* Short iPhones (SE / mini with Safari bars showing) */
 @media (max-height: 640px) {
@@ -141,19 +158,20 @@ svg .fill { fill: var(--text); stroke: none; }
     padding-right: max(env(safe-area-inset-right), 36px);
   }
   .side { align-items: stretch; padding-top: 12px; }
-  .controls { align-self: center; }
+  .apps-inline .section-head { display: flex; }
+  .apps-inline .app .label { display: block; }
   .apps-inline {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     margin-top: 30px;
-    background: #101012;
+    background: #1b1239;
     border: 1px solid var(--line);
     border-radius: 24px;
     padding: 16px 16px 0;
   }
-  .apps-inline .apps-grid { flex: 1; overflow-y: auto; padding-bottom: 16px; -webkit-overflow-scrolling: touch; }
+  .apps-inline .apps-grid { display: grid; gap: 16px 12px; margin: 0; flex: 1; align-content: start; overflow-y: auto; padding: 0 0 16px; -webkit-overflow-scrolling: touch; }
   #appsBtn { display: none; }
   .dock { border-top: 0; justify-content: center; }
   .dock-btn { width: 110px; }
@@ -167,7 +185,8 @@ svg .fill { fill: var(--text); stroke: none; }
     grid-template-areas: "top" "pad" "side" "dock";
   }
   .side { flex-direction: row; align-items: stretch; height: 360px; padding-top: 0; }
-  .controls { align-self: center; margin: 0 44px 0 16px; }
+  .controls { align-self: center; width: 330px; margin: 0 36px 0 0; flex: none; }
+  .apps-inline { flex: 1; width: auto; }
   .apps-inline { margin-top: 0; }
 }
 
@@ -196,7 +215,7 @@ svg .fill { fill: var(--text); stroke: none; }
   background: var(--gray);
   transition: background-color 300ms;
 }
-.dot.connected { background: var(--green); box-shadow: 0 0 10px rgba(48, 209, 88, 0.6); }
+.dot.connected { background: var(--green); }
 .dot.waiting { background: var(--orange); animation: pulse 1.2s ease-in-out infinite alternate; }
 .dot.error { background: var(--red); }
 @keyframes pulse { to { opacity: 0.35; } }
@@ -209,10 +228,9 @@ svg .fill { fill: var(--text); stroke: none; }
   place-items: center;
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: transform 90ms ease, background-color 90ms ease;
 }
-.round.small { --btn: 40px; }
+.round.small { --btn: 44px; }
 .round.small svg { width: 20px; height: 20px; }
 .round.power svg { stroke: #ff6961; stroke-width: 2.2; }
 .active { transform: scale(0.92); background-color: var(--surface-2) !important; }
@@ -224,9 +242,8 @@ svg .fill { fill: var(--text); stroke: none; }
   width: min(100%, 360px);
   aspect-ratio: 1 / 1;
   border-radius: 22%;
-  background: radial-gradient(120% 120% at 50% 0%, #2b2b30 0%, #1b1b1e 55%, #141416 100%);
+  background: linear-gradient(180deg, #3d2c78 0%, #261b4b 100%);
   border: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   touch-action: none;
 }
@@ -242,12 +259,11 @@ svg .fill { fill: var(--text); stroke: none; }
   width: 46%;
   height: 46%;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.07);
-  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 70%);
+  border: 1.5px solid rgba(222, 210, 255, 0.22);
   transition: transform 120ms ease, background-color 120ms ease;
 }
 .pad.ok .pad-center { transform: scale(0.95); background-color: rgba(255, 255, 255, 0.1); }
-.pad.holding .pad-center { background-color: rgba(10, 132, 255, 0.25); border-color: rgba(10, 132, 255, 0.6); }
+.pad.holding .pad-center { background-color: rgba(201, 182, 255, 0.3); border-color: var(--accent); }
 
 .pad-dot {
   position: absolute;
@@ -255,7 +271,7 @@ svg .fill { fill: var(--text); stroke: none; }
   height: 6px;
   margin: -3px 0 0 -3px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(222, 210, 255, 0.5);
 }
 .pad-dot.n { left: 50%; top: 11%; }
 .pad-dot.s { left: 50%; top: 89%; }
@@ -300,29 +316,44 @@ svg .fill { fill: var(--text); stroke: none; }
 
 .controls {
   display: grid;
-  grid-template-columns: repeat(2, var(--btn));
-  grid-auto-rows: var(--btn);
-  column-gap: calc(var(--btn) * 1.1);
-  row-gap: calc(var(--btn) * 0.26);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  max-width: 440px;
+  align-self: center;
+  row-gap: 14px;
 }
-
-.rocker {
-  grid-column: 2;
-  grid-row: 2 / span 2;
+.key {
   display: flex;
   flex-direction: column;
-  border-radius: calc(var(--btn) / 2);
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--text-2);
+  touch-action: none;
+}
+.key .round { margin-bottom: 6px; }
+.key.active { transform: none; background: none !important; }
+.key.active .round { transform: scale(0.92); background-color: var(--surface-2); }
+
+.rocker {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  border-radius: 30px;
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }
+.rocker span { color: var(--text-2); font-size: 15px; }
 .rocker button {
   flex: 1;
+  height: 100%;
   display: grid;
   place-items: center;
   transition: background-color 90ms ease;
 }
+.rocker button:focus-visible { outline-offset: -4px; border-radius: 30px; }
 .rocker button.active { transform: none; }
 
 .dock-btn {
@@ -332,7 +363,7 @@ svg .fill { fill: var(--text); stroke: none; }
   width: 72px;
   padding: 6px 0 2px;
   border-radius: 14px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
   transition: transform 90ms ease, background-color 90ms ease;
@@ -372,7 +403,7 @@ svg .fill { fill: var(--text); stroke: none; }
   max-width: calc(100% - 40px);
   padding: 11px 18px;
   border-radius: 20px;
-  background: rgba(58, 58, 62, 0.96);
+  background: #4a3a8c;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -408,19 +439,12 @@ svg .fill { fill: var(--text); stroke: none; }
   overflow-y: auto;
   padding: 8px max(env(safe-area-inset-right), 20px) calc(var(--safe-bottom) + 12px) max(env(safe-area-inset-left), 20px);
   border-radius: 24px 24px 0 0;
-  background: rgba(30, 30, 33, 0.97);
+  background: #1b1239;
   border-top: 1px solid var(--line);
   transform: translateY(105%);
   transition: transform 380ms var(--ease);
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-}
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .sheet {
-    background: rgba(30, 30, 33, 0.82);
-    -webkit-backdrop-filter: blur(30px) saturate(1.5);
-    backdrop-filter: blur(30px) saturate(1.5);
-  }
 }
 .sheet.on { transform: translateY(0); }
 
@@ -465,8 +489,8 @@ svg .fill { fill: var(--text); stroke: none; }
 }
 .section-head h2 { font-size: 22px; font-weight: 700; }
 .section-head.small { margin-top: 22px; margin-bottom: 8px; }
-.section-head h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
-.link { color: var(--blue); font-weight: 600; font-size: 15px; padding: 4px; }
+.section-head h3 { font-size: 15px; font-weight: 600; color: var(--text-2); }
+.link { color: var(--accent); font-weight: 600; font-size: 15px; padding: 4px; }
 
 .hint { color: var(--text-2); font-size: 14px; margin: -4px 2px 14px; }
 .hint b { color: var(--text); font-weight: 600; }
@@ -479,15 +503,13 @@ svg .fill { fill: var(--text); stroke: none; }
   padding: 0 14px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: #111113;
+  background: #0c0620;
   color: var(--text);
   font: inherit;
   font-size: 17px; /* 16px+ stops iOS zooming in on focus */
   -webkit-user-select: text;
   user-select: text;
-  outline: none;
 }
-.kb-row input:focus { border-color: rgba(10, 132, 255, 0.7); }
 .primary, .secondary {
   height: 48px;
   padding: 0 20px;
@@ -495,7 +517,7 @@ svg .fill { fill: var(--text); stroke: none; }
   font-weight: 600;
   font-size: 16px;
 }
-.primary { margin-left: 10px; background: var(--blue); color: #fff; }
+.primary { margin-left: 10px; background: var(--accent); color: #1a1030; }
 .secondary { width: 100%; margin: 6px 0 14px; background: var(--surface); border: 1px solid var(--line); }
 
 .card {
@@ -564,7 +586,7 @@ svg .fill { fill: var(--text); stroke: none; }
 .app .label {
   max-width: 100%;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
@@ -572,3 +594,8 @@ svg .fill { fill: var(--text); stroke: none; }
 }
 .app.active { transform: scale(0.94); background: none !important; }
 .apps-empty { grid-column: 1 / -1; color: var(--text-2); padding: 8px 2px 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .toast, .banner, .round, .dock-btn { transition: none; }
+  .dot.waiting { animation: none; }
+}
