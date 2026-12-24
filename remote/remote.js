@@ -107,7 +107,7 @@
         send({ type: 'devices' });
         break;
       case 'codeGone':
-        addSays('Too many wrong codes were typed. Tap “Add a phone” for a new one.');
+        addSays('Too many wrong codes were typed. Tap “Add a device” for a new one.');
         break;
       case 'devices':
         renderDevices(msg.devices || [], msg.you);
@@ -245,13 +245,13 @@
   function renderAddCode({ url, code, lasts }) {
     addSays(' ');
     addBox.textContent = '';
-    for (const [cls, text] of [['meta', 'On the other phone, on the same Wi-Fi, open'], ['name', url.replace('http://', '')], ['meta', 'and type'], ['digits', `${code.slice(0, 3)} ${code.slice(3)}`]]) {
+    for (const [cls, text] of [['meta', 'On the other phone or tablet, on the same Wi-Fi, open'], ['name', url.replace('http://', '')], ['meta', 'and type this. A program that uses the remote asks for it too.'], ['digits', `${code.slice(0, 3)} ${code.slice(3)}`]]) {
       const line = document.createElement('div');
       line.className = cls;
       line.textContent = text;
       addBox.appendChild(line);
     }
-    addTimer = setTimeout(() => addSays('That code has run out. Tap “Add a phone” for a new one.'), lasts);
+    addTimer = setTimeout(() => addSays('That code has run out. Tap “Add a device” for a new one.'), lasts);
   }
 
   function renderDevices(list, you) {

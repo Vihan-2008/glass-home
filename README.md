@@ -63,11 +63,11 @@ Tap the monitor's name to see what is paired, add another phone or remove one. I
 ## Commands from a program
 
 A program can ask for a few fixed things: `open` (with `app`), `home`, `back`, `play`, `pause`, `mute`, `volume_up`,
-`volume_down`, `on`, `off` and `sleep` (with `minutes`, 0 to call it off). Pair it once with a code from
-`npm run devices -- pair --assistant`:
+`volume_down`, `on`, `off` and `sleep` (with `minutes`, 0 to call it off). Pair it once, with the six digits
+from **Add a device** in the remote. Asking for the role `assistant` gives it these commands and nothing else:
 
 ```bash
-curl -H "Content-Type: application/json" -d '{"code":"<code>","name":"My program"}' http://<bridge>:8800/api/pair
+curl -H "Content-Type: application/json" -d '{"code":"<code>","name":"My program","role":"assistant"}' http://<bridge>:8800/api/pair
 # {"token":"<key>","role":"assistant"}
 curl -H "Content-Type: application/json" -H "Authorization: Bearer <key>" \
      -d '{"command":"open","app":"Netflix"}' http://<bridge>:8800/api/command

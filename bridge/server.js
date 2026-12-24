@@ -234,7 +234,7 @@ async function api(req, res, pathname) {
   if (pathname === '/api/pair') {
     const body = await readBody(req, res);
     if (!body) return;
-    const made = auth.exchange(body.code, body.name, addressOf(req));
+    const made = auth.exchange(body.code, body.name, addressOf(req), body.role);
     if (!made) return answer(res, 403, { message: 'That code doesn\'t work.' });
     console.log(`  Paired: ${made.device.name} (${made.device.role}) from ${addressOf(req)}`);
     answer(res, 200, { token: made.token, role: made.device.role });

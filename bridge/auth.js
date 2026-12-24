@@ -3,7 +3,8 @@
  * Who may use the bridge. Nobody, until they are paired: a short code, shown on the monitor, on a paired phone or by
  * bridge/devices.js, is exchanged once for a long random key. Only a fingerprint of each key is kept here.
  *
- * The role is decided when the code is made, never by whoever types it in:
+ * The role is decided when the code is made. Whoever types it in can only ask for less: a program may use a phone's
+ * code to become an assistant, never the other way round.
  *   phone      the remote: everything
  *   screen     Glass on the monitor: says what it shows, and may ask for a phone's code
  *   assistant  a program: the fixed commands of /api/command, nothing else
@@ -50,7 +51,7 @@ function createAuth({ load, save, now = Date.now }) {
     },
 
     /** The new device and its key, or null. Never says why not. */
-    exchange(code, name, address) {
+    exchange(code, name, address, wanted) {
       const c = live;
       if (!c || now() >= c.until) return null;
       const mine = c.each.get(address) || 0;
@@ -65,7 +66,7 @@ function createAuth({ load, save, now = Date.now }) {
         return null;
       }
       live = null;
-      const made = this.add(c.role, name);
+      const made = this.add(c.role === 'phone' && wanted === 'assistant' ? wanted : c.role, name);
       if (c.owner && c.owner.onCodeUsed) c.owner.onCodeUsed(made.device, address);
       return made;
     },

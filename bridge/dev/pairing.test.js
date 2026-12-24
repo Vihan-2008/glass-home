@@ -35,6 +35,17 @@ test('a code works once, and gives the role it was made for', () => {
   assert.equal(auth.exchange(code, 'Again', 'b'), null);
 });
 
+test('a code can be used for less than it was made for, never for more', () => {
+  const { auth } = made();
+  const role = (code, wanted) => auth.exchange(auth.makeCode(code).code, '', 'a', wanted).device.role;
+  assert.equal(role('phone', 'assistant'), 'assistant');
+  for (const wanted of ['screen', 'phone', 'admin', '__proto__', {}, null]) {
+    assert.equal(role('assistant', wanted), 'assistant');
+    assert.equal(role('phone', wanted), 'phone');
+  }
+  for (const wanted of ['phone', 'assistant']) assert.equal(role('screen', wanted), 'screen');
+});
+
 test('a code runs out, and a newer one replaces it', () => {
   const { auth, at } = made();
   const old = auth.makeCode('phone').code;
