@@ -2,12 +2,13 @@
   "name": "glass-home",
   "version": "1.0.0",
   "private": true,
-  "description": "Apple TV-style home screen and iPhone/iPad remote for Samsung Smart Monitors",
+  "description": "Home screen and phone remote for Samsung Smart Monitors",
   "license": "MIT",
   "scripts": {
     "start": "node bridge/server.js",
+    "devices": "node bridge/devices.js",
     "demo": "node bridge/server.js --demo",
-    "test": "node --test bridge/dev/glass.test.js",
+    "test": "node --test bridge/dev/*.test.js",
     "icons": "node tools/make-icons.js",
     "install-monitor": "powershell -ExecutionPolicy Bypass -File tools/install-on-monitor.ps1"
   },

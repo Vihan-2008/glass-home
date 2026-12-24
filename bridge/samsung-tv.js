@@ -281,6 +281,16 @@ class SamsungTV extends EventEmitter {
     return !!this.sendKey('KEY_POWER');
   }
 
+  /** Turns the monitor on, and never off. */
+  async turnOn() {
+    let power = null;
+    try { power = (await this.refreshInfo()).power; } catch { /* unreachable: probably off */ }
+    if (power === 'on') return false;
+    this.wake();
+    if (power && this.ready) this.sendKey('KEY_POWER');
+    return true;
+  }
+
   wake() {
     if (!this.mac) return false;
     const mac = Buffer.from(this.mac.replace(/[^0-9a-f]/gi, ''), 'hex');

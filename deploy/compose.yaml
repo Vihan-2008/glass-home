@@ -1,0 +1,21 @@
+# Glass Remote on a home server. Put the server's own addresses in GLASS_LISTEN.
+services:
+  glass:
+    build: ..
+    image: glass-remote:local
+    init: true
+    restart: unless-stopped
+    # Waking and finding a monitor need the home network itself; Docker's own network carries neither.
+    # firewall.nft keeps the container away from everything else on the server.
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+    environment:
+      TZ: ${TZ:-UTC}
+      GLASS_LISTEN: ${GLASS_LISTEN:-127.0.0.1}
+      GLASS_HOSTS: ${GLASS_HOSTS:-}
+    volumes:
+      - ${GLASS_STATE:-./state}:/data

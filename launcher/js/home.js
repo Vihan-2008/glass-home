@@ -3,7 +3,7 @@
  * Plain ES5 for older Tizen web engines. Works with the Samsung remote
  * (arrows, OK, Back, Play/Pause, hold OK) and the Glass phone remote.
  * No ads, no tracking: it only talks to the monitor and (optionally) the
- * Glass bridge on your PC.
+ * Glass bridge at home.
  */
 (function () {
   'use strict';
@@ -605,15 +605,25 @@
   }
 
   // ---------- Phone remote: a code to scan ----------
+  var linkTimer = null;
+  function linkSays(text) {
+    els.link.classList.add('off');
+    els.linkText.textContent = text;
+  }
+
   function openLink() {
     mode = 'link';
     els.settings.classList.remove('on');
     els.link.classList.add('on');
-    // Until the PC answers, say what is missing.
-    els.link.classList.add('off');
-    els.linkText.textContent = 'Start Glass Remote on your PC. The code for your phone shows up here once it’s running.';
-    els.linkUrl.textContent = '';
+    // Until the bridge answers, say what is missing.
+    if (bridge.refused()) linkRefused();
+    else linkSays('Glass Remote isn’t answering. The code for your phone shows up here once it’s running.');
+    bridge.wake();
     bridge.send({ type: 'link' });
+  }
+
+  function linkRefused() {
+    linkSays('Glass Remote doesn’t know this monitor. Install Glass again to pair it.');
   }
 
   function showLink(msg) {
@@ -630,11 +640,17 @@
       for (var x = 0; x < n; x++) if (row.charAt(x) === '1') ctx.fillRect((x + quiet) * px, (y + quiet) * px, px, px);
     });
     els.link.classList.remove('off');
-    els.linkText.textContent = 'Point your phone’s camera at the code. Your phone needs to be on the same Wi-Fi.';
-    els.linkUrl.textContent = msg.url;
+    els.linkText.textContent = 'On the same Wi-Fi, scan this or open';
+    els.linkUrl.textContent = msg.url.replace('http://', '');
+    els.linkDigits.textContent = msg.code.slice(0, 3) + ' ' + msg.code.slice(3);
+    // A code runs out; as long as this is open, the next one takes its place.
+    clearTimeout(linkTimer);
+    linkTimer = setTimeout(function () { if (mode === 'link') bridge.send({ type: 'link' }); }, msg.lasts);
   }
 
   function closeLink() {
+    clearTimeout(linkTimer);
+    bridge.send({ type: 'unlink' });
     els.link.classList.remove('on');
     mode = 'settings';
     els.settings.classList.add('on');
@@ -909,7 +925,7 @@
     if (!ok.longFired) onOkShort();
   }
 
-  // Keys from the PC bridge's fake monitor (browser preview only).
+  // Keys from the bridge's fake monitor (browser preview only).
   function remoteKey(name, cmd) {
     var code = SAMSUNG_KEYS[name];
     if (!code) return;
@@ -926,7 +942,7 @@
     toast('Monitor would open ' + name);
   }
 
-  // ---------- Phone remote link (through the PC bridge) ----------
+  // ---------- Phone remote link (through the bridge) ----------
   function reportToBridge() {
     if (!bridge) return;
     bridge.send({
@@ -942,6 +958,14 @@
 
   function onBridgeMessage(msg) {
     if (msg.type === 'link') { showLink(msg); return; }
+    if (msg.type === 'refused') { if (mode === 'link') linkRefused(); return; }
+    if (msg.type === 'paired' || msg.type === 'codeGone') {
+      if (mode !== 'link') return;
+      clearTimeout(linkTimer);
+      linkSays(msg.type === 'paired' ? msg.name + ' is paired. You can use it now.'
+        : 'Too many wrong codes were typed. Go back and open this again for a new one.');
+      return;
+    }
     if (msg.type === 'status') {
       sleep.at = msg.sleepIn ? now() + msg.sleepIn : 0;
       if (!msg.sleepIn || msg.sleepIn > 65000) sleep.warned = false;
@@ -997,7 +1021,7 @@
     ['stage', 'wall', 'wallNext', 'grid', 'empty', 'sleepNote', 'starsA', 'starsB', 'hello', 'today', 'settingsBtn', 'clock', 'clockLabel',
       'info', 'infoBody', 'infoArt', 'infoName', 'infoKind', 'infoHint2',
       'scrim', 'menu', 'menuTitle', 'menuItems', 'settings', 'settingsViewport', 'settingsRows',
-      'link', 'linkCode', 'linkText', 'linkUrl', 'opening', 'openingGlow', 'openingFace', 'openingText',
+      'link', 'linkCode', 'linkText', 'linkUrl', 'linkStep', 'linkDigits', 'opening', 'openingGlow', 'openingFace', 'openingText',
       'banner', 'toast', 'saver', 'saverA', 'saverB', 'saverClock', 'saverTime', 'saverDate'].forEach(function (id) {
       els[id] = $(id);
     });

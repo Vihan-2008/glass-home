@@ -513,10 +513,12 @@ body {
 }
 #link.on { transform: translate3d(0, 0, 0) scale(1); }
 #link .sheet-title { font-size: 40px; color: var(--text); padding: 0 0 24px; }
-#linkCode { width: 400px; height: 400px; border-radius: 24px; background: #fff; image-rendering: pixelated; }
-#linkText { margin-top: 26px; font-size: 26px; line-height: 36px; color: var(--text-2); }
-#linkUrl { margin-top: 10px; font-size: 30px; font-weight: 700; }
-#link.off #linkCode { display: none; }
+#linkCode { width: 320px; height: 320px; border-radius: 24px; background: #fff; image-rendering: pixelated; }
+#linkText { margin-top: 22px; font-size: 26px; line-height: 36px; color: var(--text-2); }
+#linkUrl { margin-top: 4px; font-size: 26px; line-height: 36px; font-weight: 700; }
+#linkStep { margin-top: 18px; font-size: 26px; line-height: 36px; color: var(--text-2); }
+#linkDigits { margin-top: 2px; font-size: 72px; line-height: 84px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#link.off #linkCode, #link.off #linkStep, #link.off #linkDigits, #link.off #linkUrl { display: none; }
 #link.off #linkText { margin-top: 170px; font-size: 30px; line-height: 44px; }
 
 /* ---------- Nothing to show ---------- */

@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the Glass Remote container to the monitor
+Before=docker.service
+Wants=network-pre.target
+After=network-pre.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/glass-remote/firewall.nft
+ExecStop=/usr/sbin/nft delete table inet glass_remote
+[Install]
+WantedBy=multi-user.target

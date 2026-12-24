@@ -1,4 +1,4 @@
-# The scene clock and sleep timer, then the home screen and the phone page against the pretend monitor.
+# The scene clock, sleep timer and pairing, then the home screen and the phone page against the pretend monitor.
 name: Tests
 
 on:
@@ -34,7 +34,7 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
-      - name: Clock and timer
+      - name: Clock, timer and pairing
         run: npm test
       # playwright-core drives the Chrome that is already on GitHub's machines. It is no part of the app.
       - name: Go through it as a person would
@@ -50,3 +50,12 @@ jobs:
           path: walk-pictures
           retention-days: 3
           if-no-files-found: ignore
+
+  # The container as deploy/README.md sets it up, with its firewall, on a real Linux computer.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set it up and try to get out of it
+        run: bash deploy/try.sh

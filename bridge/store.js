@@ -1,9 +1,9 @@
 'use strict';
-/* Tiny JSON settings file: which monitor to use and its pairing token. */
+/* Small JSON files: which monitor to use and its pairing token, and the paired devices. */
 const fs = require('fs');
 const path = require('path');
 
-const DIR = path.join(__dirname, 'data');
+const DIR = process.env.GLASS_DATA || path.join(__dirname, 'data');
 
 function load(name = 'config') {
   try {
@@ -13,9 +13,16 @@ function load(name = 'config') {
   }
 }
 
-function save(data, name = 'config') {
+/** Written beside the old file and swapped in, so a power cut never leaves half a file. */
+function write(file, text) {
   fs.mkdirSync(DIR, { recursive: true });
-  fs.writeFileSync(path.join(DIR, `${name}.json`), JSON.stringify(data, null, 2));
+  const to = path.join(DIR, file);
+  fs.writeFileSync(`${to}.new`, text, { mode: 0o600 });
+  fs.renameSync(`${to}.new`, to);
 }
 
-module.exports = { load, save };
+function save(data, name = 'config') {
+  write(`${name}.json`, JSON.stringify(data, null, 2));
+}
+
+module.exports = { load, save, write, DIR };
