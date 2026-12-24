@@ -72,34 +72,36 @@ Write-Host "  Connecting to the monitor ($serial)..."
 & $sdb connect $serial
 if ($LASTEXITCODE -ne 0) { Fail "Couldn't reach the monitor. Is Developer Mode on, with this PC's IP ($pcIp) set as Host PC IP? Restart the monitor after changing it." }
 
-# The code works once, so it is used only now that the monitor has answered.
-if ($PairCode) {
-  Write-Host "  Pairing with the bridge ($Bridge)..."
-  try {
-    $body = @{ code = ($PairCode -replace '\s', ''); name = 'Glass' } | ConvertTo-Json
-    $paired = Invoke-RestMethod -Method Post -Uri "http://$Bridge/api/pair" -ContentType 'application/json' -Body $body -TimeoutSec 10
-  } catch { Fail "The bridge didn't accept the code. Get a new one with: node bridge/devices.js pair --screen" }
-  if ($paired.role -ne 'screen') { Fail "That was a phone's code. Get one for the monitor with: node bridge/devices.js pair --screen" }
-  $config = "window.GLASS_BRIDGE_URL = 'ws://$Bridge/ws';`nwindow.GLASS_BRIDGE_TOKEN = '$($paired.token)';"
-  Set-Content -Encoding UTF8 -Path (Join-Path $build 'js\bridge-config.js') -Value $config
+try {
+  # The code works once, so it is used only now that the monitor has answered.
+  if ($PairCode) {
+    Write-Host "  Pairing with the bridge ($Bridge)..."
+    try {
+      $body = @{ code = ($PairCode -replace '\s', ''); name = 'Glass' } | ConvertTo-Json
+      $paired = Invoke-RestMethod -Method Post -Uri "http://$Bridge/api/pair" -ContentType 'application/json' -Body $body -TimeoutSec 10
+    } catch { Fail "The bridge didn't accept the code. Get a new one with: node bridge/devices.js pair --screen" }
+    if ($paired.role -ne 'screen') { Fail "That was a phone's code. Get one for the monitor with: node bridge/devices.js pair --screen" }
+    $config = "window.GLASS_BRIDGE_URL = 'ws://$Bridge/ws';`nwindow.GLASS_BRIDGE_TOKEN = '$($paired.token)';"
+    Set-Content -Encoding UTF8 -Path (Join-Path $build 'js\bridge-config.js') -Value $config
+  }
+
+  Write-Host "  Packaging Glass..."
+  $pkgArgs = @('package', '-t', 'wgt')
+  if ($CertProfile) { $pkgArgs += @('-s', $CertProfile) }
+  $pkgArgs += @('--', $build)
+  & $tizen @pkgArgs
+  if ($LASTEXITCODE -ne 0) { Fail "Packaging failed. Check your Samsung certificate profile in Tizen Studio's Certificate Manager." }
+
+  $wgt = Get-ChildItem $build -Filter '*.wgt' | Select-Object -First 1
+  if (-not $wgt) { Fail "No .wgt package was produced." }
+
+  Write-Host "  Installing $($wgt.Name)..."
+  & $tizen install -n $wgt.Name -s $serial -- $build
+  if ($LASTEXITCODE -ne 0) { Fail "Install failed. Make sure the certificate includes this monitor's DUID and you used 'Permit to install applications' in Device Manager." }
+} finally {
+  # This copy holds the monitor's key.
+  Remove-Item $build -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
 }
-
-Write-Host "  Packaging Glass..."
-$pkgArgs = @('package', '-t', 'wgt')
-if ($CertProfile) { $pkgArgs += @('-s', $CertProfile) }
-$pkgArgs += @('--', $build)
-& $tizen @pkgArgs
-if ($LASTEXITCODE -ne 0) { Fail "Packaging failed. Check your Samsung certificate profile in Tizen Studio's Certificate Manager." }
-
-$wgt = Get-ChildItem $build -Filter '*.wgt' | Select-Object -First 1
-if (-not $wgt) { Fail "No .wgt package was produced." }
-
-Write-Host "  Installing $($wgt.Name)..."
-& $tizen install -n $wgt.Name -s $serial -- $build
-$installed = $LASTEXITCODE
-# This copy holds the monitor's key.
-Remove-Item $build -Recurse -Force -Confirm:$false
-if ($installed -ne 0) { Fail "Install failed. Make sure the certificate includes this monitor's DUID and you used 'Permit to install applications' in Device Manager." }
 
 Write-Host ""
 Write-Host "  Done. Glass is in your monitor's Apps list." -ForegroundColor Green
