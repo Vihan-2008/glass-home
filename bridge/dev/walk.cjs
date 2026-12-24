@@ -69,8 +69,8 @@ async function walk(b, tag) {
   };
   const cls = () => t.evaluate(() => document.documentElement.className);
   const vis = (x, s) => x.locator(s).evaluate((e) => e.classList.contains('on'));
-  // The preview's address carries the pretend monitor's own key.
-  await t.goto(B + '/launcher/index.html?screen=ws://127.0.0.1:8001/screen&bridge=ws://127.0.0.1:4403/ws&token=' + /token=([\w-]+)/.exec(said)[1]);
+  // The address the bridge prints carries the pretend monitor's own key.
+  await t.goto(/http:\S+token=\S+/.exec(said)[0]);
   await W(1500);
   const hour = new Date().getHours(),
     want = 's-' + (hour < 5 ? 'night' : hour < 9 ? 'dawn' : hour < 17 ? 'day' : hour < 20 ? 'dusk' : 'night');
@@ -101,9 +101,15 @@ async function walk(b, tag) {
   await S(t, 'link');
   const code = (await t.locator('#linkDigits').innerText()).replace(' ', '');
   says(/^\d{6}$/.test(code), 'six digits', code);
-  await p.locator('#pairInput').pressSequentially(code === '000000' ? '000001' : '000000');
+  let tries = 0;
+  p.on('request', (r) => r.url().endsWith('/api/pair') && tries++);
+  await p.locator('#pairInput').fill(code === '000000' ? '000001' : '000000');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  await p.keyboard.press('Enter');
   await p.waitForTimeout(700);
   says(/doesn’t work/.test(await p.locator('#pairError').innerText()), 'a wrong code is refused');
+  says(tries === 1, 'and sent once, though Enter came after it', tries);
   await S(p, 'pairwrong');
   errs.splice(0, errs.length, ...errs.filter((e) => !/403/.test(e))); // the refusal just asked for
   await p.locator('#pairInput').fill('');

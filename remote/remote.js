@@ -166,6 +166,7 @@
   const pairView = $('#pair');
   const pairInput = $('#pairInput');
   let pairing = false;
+  let tried = { code: '', at: 0 };
 
   function askForCode(why) {
     $('#pairError').textContent = why || '';
@@ -185,12 +186,14 @@
   }
 
   async function pair(typed) {
-    if (pairing) return;
+    if (pairing || pairView.hidden) return;
     const error = $('#pairError');
     const code = typed.replace(/\s/g, '');
     // A key made on the bridge's own computer goes straight in.
     const isKey = /^[\w-]{43}$/.test(code);
     if (!isKey && !/^\d{6}$/.test(code)) { error.textContent = 'The code has six digits.'; pairInput.focus(); return; }
+    // Six digits go off by themselves; Enter right after them is not a second try.
+    if (code === tried.code && Date.now() - tried.at < 2000) return;
     pairing = true;
     error.textContent = '';
     $('#pairGo').disabled = true;
@@ -220,6 +223,7 @@
       error.textContent = 'Can’t reach Glass Remote. Check that this device is on your home Wi-Fi, then try again.';
     } finally {
       pairing = false;
+      tried = { code, at: Date.now() };
       $('#pairGo').disabled = false;
       $('#pairGo').textContent = 'Pair';
     }

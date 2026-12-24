@@ -788,7 +788,7 @@ function printBanner() {
     // The pretend monitor's Glass gets a key of its own each time.
     for (const d of auth.list()) if (d.role === 'screen') auth.remove(d.id);
     const { token } = auth.add('screen', 'Preview');
-    console.log(`  Preview the home screen: http://localhost:${PORT}/launcher/?screen=ws://localhost:8001/screen&bridge=ws://127.0.0.1:${PORT}/ws&token=${token}`);
+    console.log(`  Preview the home screen: http://127.0.0.1:${PORT}/launcher/?screen=ws://127.0.0.1:8001/screen&bridge=ws://127.0.0.1:${PORT}/ws&token=${token}`);
   } else {
     console.log(`  Preview the home screen: http://localhost:${PORT}/launcher/`);
     if (!auth.list().length) console.log('\n  Nothing is paired yet, so nobody can use it. For a phone\'s code: node bridge/devices.js pair');
