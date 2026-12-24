@@ -1,0 +1,18 @@
+# What the Glass Remote container (user 8800) may start a connection to: a monitor on the home network, and the
+# wake-up signal. Not the server's own pages, not the router's, not the internet. Answering phones is not affected.
+# Change 192.168.0.0/16 if your home network uses other addresses.
+table inet glass_remote
+delete table inet glass_remote
+table inet glass_remote {
+  chain out {
+    type filter hook output priority filter; policy accept;
+    meta skuid != 8800 accept
+    ct state established,related accept
+    # its own health check
+    oif "lo" tcp dport 8800 accept
+    fib daddr type local counter reject
+    ip daddr 255.255.255.255 udp dport 9 accept
+    ip daddr 192.168.0.0/16 tcp dport { 8001, 8002 } accept
+    counter reject
+  }
+}

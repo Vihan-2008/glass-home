@@ -1,19 +1,19 @@
 'use strict';
 /*
  * Finds Samsung TVs / Smart Monitors on the local network by asking every
- * address on this PC's LAN subnets for the TV API at :8001/api/v2/.
+ * address on this computer's LAN subnets for the TV API at :8001/api/v2/.
  * (SSDP is unreliable on these sets, so a quick subnet sweep is used.)
  */
 const os = require('os');
 
 // Interfaces that are not the home LAN: VPNs, VMs, WSL, container bridges.
-const SKIP_IFACE = /vpn|virtual|vbox|vmware|hyper-v|vethernet|wsl|docker|loopback|tap|tun|zerotier|tailscale|privado|nord|wireguard|utun/i;
+const SKIP_IFACE = /vpn|virtual|vbox|vmware|hyper-v|vethernet|wsl|docker|loopback|tap|tun|zerotier|tailscale|privado|nord|wireguard|utun|^br-|^veth/i;
 
 function isPrivate(ip) {
   return /^10\./.test(ip) || /^192\.168\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip);
 }
 
-/** IPv4 addresses this PC has on real LAN interfaces, best first. */
+/** IPv4 addresses this computer has on real LAN interfaces, best first. */
 function lanAddresses() {
   const out = [];
   const ifaces = os.networkInterfaces();
@@ -22,7 +22,7 @@ function lanAddresses() {
     for (const a of addrs || []) {
       if (a.family !== 'IPv4' || a.internal || !isPrivate(a.address)) continue;
       if (/^192\.168\.56\./.test(a.address)) continue; // VirtualBox host-only default
-      out.push({ iface: name, address: a.address, wifi: /wi-?fi|wlan|wireless/i.test(name) });
+      out.push({ iface: name, address: a.address, wifi: /wi-?fi|^wl|wireless/i.test(name) });
     }
   }
   out.sort((a, b) => Number(b.wifi) - Number(a.wifi));

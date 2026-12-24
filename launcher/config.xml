@@ -12,7 +12,7 @@
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
     <tizen:privilege name="http://tizen.org/privilege/internet"/>
     <!-- Network use: the monitor's own app launcher on 127.0.0.1 (fallback) and
-         the bridge on your PC (address in js/bridge-config.js). Nothing else. -->
+         the bridge at home (address in js/bridge-config.js). Nothing else. -->
     <access origin="*" subdomains="true"/>
     <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
 </widget>

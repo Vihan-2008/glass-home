@@ -102,6 +102,17 @@
     </nav>
   </div>
 
+  <section id="pair" class="pair" aria-labelledby="pairTitle" hidden>
+    <form id="pairForm" class="pair-box" autocomplete="off">
+      <h1 id="pairTitle">Pair this device</h1>
+      <p id="pairHow">On the monitor, open Glass, press Up, then choose <b>Settings</b> and <b>Phone remote</b>. Type the six digits you see there.</p>
+      <input id="pairInput" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="000 000" aria-label="Six-digit code" aria-describedby="pairError">
+      <p id="pairError" class="pair-error" role="alert"></p>
+      <button id="pairGo" class="primary" type="submit">Pair</button>
+      <p id="pairHint" class="hint">Using an iPhone or iPad? Tap Share, then <b>Add to Home Screen</b>, and pair in the app that makes.</p>
+    </form>
+  </section>
+
   <div id="scrim" class="scrim"></div>
 
   <section id="appsSheet" class="sheet" aria-label="Apps">
@@ -135,7 +146,7 @@
       <button type="button" data-sleep="120">2 hours</button>
     </div>
     <button id="sleepOff" class="secondary" type="button" hidden>Keep it on</button>
-    <p id="sleepHint" class="hint">Your PC does the counting, so it has to stay awake.</p>
+    <p id="sleepHint" class="hint">The computer running Glass Remote does the counting, so it has to stay awake.</p>
   </section>
 
   <section id="tvSheet" class="sheet" aria-label="Monitor">
@@ -151,7 +162,14 @@
       <input id="ipInput" type="text" inputmode="decimal" placeholder="Or enter IP, e.g. 192.168.1.50">
       <button class="primary" type="submit">Connect</button>
     </form>
-    <button id="repairBtn" class="secondary" type="button">Pair again</button>
+    <button id="repairBtn" class="secondary" type="button">Ask the monitor for access again</button>
+
+    <div class="section-head small">
+      <h3>Paired devices</h3>
+      <button id="addBtn" class="link" type="button">Add a device</button>
+    </div>
+    <div id="addCode" class="card add-code" role="status" hidden></div>
+    <div id="deviceList"></div>
     <p class="hint">Tip: in Safari, tap Share &rarr; <b>Add to Home Screen</b> to open this remote full-screen like an app.</p>
   </section>
 

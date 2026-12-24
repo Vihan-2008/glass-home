@@ -121,7 +121,7 @@ var Platform = (function () {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* ignore */ }
   }
 
-  // Development only: lets the PC bridge's fake monitor drive this page in a
+  // Development only: lets the bridge's fake monitor drive this page in a
   // browser (?screen=ws://host:8001/screen). Unused on the real monitor.
   function connectDevScreen(onKey, onLaunch) {
     var m = /[?&]screen=([^&]+)/.exec(location.search);
@@ -139,7 +139,7 @@ var Platform = (function () {
     })();
   }
 
-  // Optional link to the PC bridge (address written into js/bridge-config.js
+  // Optional link to the bridge (address written into js/bridge-config.js
   // by tools/install-on-monitor.ps1, or ?bridge=ws://... in a browser). Lets
   // the phone remote open apps whose Samsung store ID isn't published.
   function connectBridge(onMessage) {
@@ -149,34 +149,49 @@ var Platform = (function () {
     var retry = 2000;
     var timer = null;
     var onOpen = null;
-    if (!url || typeof WebSocket === 'undefined') return { send: function () { return false; }, onOpen: function () {}, wake: function () {} };
+    var welcome = false; // the bridge knows this key
+    var key = /[?&]token=([^&]+)/.exec(isTizen ? '' : location.search);
+    var token = key ? decodeURIComponent(key[1]) : (window.GLASS_BRIDGE_TOKEN || '');
+    if (!url || typeof WebSocket === 'undefined') return { send: function () { return false; }, onOpen: function () {}, wake: function () {}, refused: function () { return false; } };
 
+    var refused = false;
     function open() {
       clearTimeout(timer);
       if (ws && ws.readyState <= 1) return;
       try { ws = new WebSocket(url); } catch (e) { return; }
-      ws.onopen = function () { retry = 2000; if (onOpen) onOpen(); };
+      ws.onopen = function () { ws.send(JSON.stringify({ type: 'auth', token: token })); };
       ws.onmessage = function (ev) {
         var msg;
         try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        if (msg.type === 'welcome') {
+          retry = 2000;
+          welcome = true;
+          refused = false;
+          if (onOpen) onOpen();
+          return;
+        }
         onMessage(msg);
       };
-      ws.onclose = function () {
+      ws.onclose = function (ev) {
         ws = null;
+        welcome = false;
+        refused = ev.code === 4401 || ev.code === 4403;
+        if (refused) { onMessage({ type: 'refused' }); retry = 60000; }
         timer = setTimeout(open, retry);
-        retry = Math.min(retry * 2, 10000);
+        retry = refused ? 2000 : Math.min(retry * 2, 10000);
       };
     }
     open();
     return {
       // True if it went out.
       send: function (obj) {
-        if (!ws || ws.readyState !== 1) return false;
+        if (!welcome || !ws || ws.readyState !== 1) return false;
         ws.send(JSON.stringify(obj));
         return true;
       },
-      onOpen: function (fn) { onOpen = fn; if (ws && ws.readyState === 1) fn(); },
-      wake: function () { retry = 2000; open(); }
+      onOpen: function (fn) { onOpen = fn; if (welcome) fn(); },
+      wake: function () { retry = 2000; open(); },
+      refused: function () { return refused; }
     };
   }
 

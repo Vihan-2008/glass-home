@@ -35,26 +35,38 @@
   let tv = { state: 'none' };
   let appsLoaded = false;
 
+  // This device's key, given to it once in exchange for a code. Private browsing may refuse to keep it.
+  const KEY_NAME = 'glass.key';
+  let myKey = null;
+  try { myKey = localStorage.getItem(KEY_NAME); } catch { /* kept until the page closes */ }
+  function keepKey(value) {
+    myKey = value;
+    try { if (value) localStorage.setItem(KEY_NAME, value); else localStorage.removeItem(KEY_NAME); } catch { /* as above */ }
+  }
+
   function connect() {
     clearTimeout(connectTimer);
+    if (!myKey) { askForCode(); return; }
     if (ws && ws.readyState <= 1) return;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const sock = new WebSocket(`${proto}//${location.host}/ws`);
     ws = sock;
-    sock.onopen = () => {
-      bridgeUp = true;
-      retry = 600;
-      renderStatus();
-    };
+    sock.onopen = () => sock.send(JSON.stringify({ type: 'auth', token: myKey }));
     sock.onmessage = (ev) => {
       let msg;
       try { msg = JSON.parse(ev.data); } catch { return; }
       onMessage(msg);
     };
-    sock.onclose = () => {
+    sock.onclose = (ev) => {
       if (ws !== sock) return;
       ws = null;
       bridgeUp = false;
+      if (ev.code === 4401) { // the only reason to give up the key: it isn't known (any more)
+        keepKey(null);
+        closeSheets();
+        askForCode('This device isn’t paired any more. Type a new code to use it again.');
+        return;
+      }
       renderStatus();
       connectTimer = setTimeout(connect, retry);
       retry = Math.min(retry * 1.6, 5000);
@@ -68,11 +80,11 @@
   window.addEventListener('pageshow', () => connect());
 
   function send(obj) {
-    if (ws && ws.readyState === 1) {
+    if (bridgeUp && ws && ws.readyState === 1) {
       ws.send(JSON.stringify(obj));
       return true;
     }
-    toast('Can’t reach your PC');
+    toast('Can’t reach Glass Remote');
     return false;
   }
 
@@ -82,6 +94,24 @@
 
   function onMessage(msg) {
     switch (msg.type) {
+      case 'welcome':
+        bridgeUp = true;
+        retry = 600;
+        renderStatus();
+        break;
+      case 'link':
+        renderAddCode(msg);
+        break;
+      case 'paired':
+        addSays(`${msg.name} is paired.`);
+        send({ type: 'devices' });
+        break;
+      case 'codeGone':
+        addSays('Too many wrong codes were typed. Tap “Add a device” for a new one.');
+        break;
+      case 'devices':
+        renderDevices(msg.devices || [], msg.you);
+        break;
       case 'status': {
         const was = tv.state;
         tv = msg.tv || { state: 'none' };
@@ -116,9 +146,9 @@
     connecting: { dot: 'waiting', label: () => 'Connecting…' },
     searching: { dot: 'waiting', label: () => 'Looking for your monitor…' },
     offline: { dot: '', label: (t) => `${t.name || 'Monitor'} is off` },
-    denied: { dot: 'error', label: () => 'Not allowed', banner: 'The monitor blocked this remote. Tap the monitor name, then Pair again.', error: true },
+    denied: { dot: 'error', label: () => 'Not allowed', banner: 'The monitor blocked this remote. Tap the monitor name, then “Ask the monitor for access again”.', error: true },
     none: { dot: 'error', label: () => 'Choose your monitor' },
-    bridge: { dot: 'error', label: () => 'PC not reachable', banner: 'Can’t reach the Glass bridge on your PC. Make sure it’s running and you’re on the same Wi-Fi.', error: true },
+    bridge: { dot: 'error', label: () => 'Not reachable', banner: 'Can’t reach Glass Remote. Check that this device is on your home Wi-Fi.', error: true },
   };
 
   function renderStatus() {
@@ -132,6 +162,131 @@
     banner.classList.toggle('error', !!s.error);
   }
 
+  // ---------- Pairing this device ----------
+  const pairView = $('#pair');
+  const pairInput = $('#pairInput');
+  let pairing = false;
+  let tried = { code: '', at: 0 };
+
+  function askForCode(why) {
+    $('#pairError').textContent = why || '';
+    pairInput.value = '';
+    $('#pairHint').hidden = navigator.standalone || matchMedia('(display-mode: standalone)').matches; // in that app already
+    pairView.hidden = false;
+    $('#app').inert = true;
+    pairInput.focus();
+  }
+
+  function deviceName() {
+    const ua = navigator.userAgent;
+    if (/iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPad';
+    if (/iPhone/.test(ua)) return 'iPhone';
+    if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android phone' : 'Android tablet';
+    return 'Computer';
+  }
+
+  async function pair(typed) {
+    if (pairing || pairView.hidden) return;
+    const error = $('#pairError');
+    const code = typed.replace(/\s/g, '');
+    // A key made on the bridge's own computer goes straight in.
+    const isKey = /^[\w-]{43}$/.test(code);
+    if (!isKey && !/^\d{6}$/.test(code)) { error.textContent = 'The code has six digits.'; pairInput.focus(); return; }
+    // Six digits go off by themselves; Enter right after them is not a second try.
+    if (code === tried.code && Date.now() - tried.at < 2000) return;
+    pairing = true;
+    error.textContent = '';
+    $('#pairGo').disabled = true;
+    $('#pairGo').textContent = 'Pairing…';
+    try {
+      if (isKey) keepKey(code);
+      else {
+        const res = await fetch('/api/pair', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, name: deviceName() }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+        });
+        if (!res.ok) {
+          error.textContent = 'That code doesn’t work. Check the digits. If they’re right, close Phone remote on the monitor and open it again for a new code.';
+          pairInput.select();
+          return;
+        }
+        keepKey((await res.json()).token);
+      }
+      pairView.hidden = true;
+      $('#app').inert = false;
+      pairInput.blur();
+      haptic(20);
+      connect();
+    } catch {
+      error.textContent = 'Can’t reach Glass Remote. Check that this device is on your home Wi-Fi, then try again.';
+    } finally {
+      pairing = false;
+      tried = { code, at: Date.now() };
+      $('#pairGo').disabled = false;
+      $('#pairGo').textContent = 'Pair';
+    }
+  }
+  $('#pairForm').addEventListener('submit', (e) => { e.preventDefault(); pair(pairInput.value); });
+  pairInput.addEventListener('input', () => {
+    if (/^\d{3}\s?\d{3}$/.test(pairInput.value.trim())) pair(pairInput.value);
+  });
+
+  // ---------- Paired devices ----------
+  const addBox = $('#addCode');
+  let addTimer = null;
+  function addSays(text) {
+    clearTimeout(addTimer);
+    addBox.hidden = !text;
+    addBox.textContent = text;
+  }
+
+  function renderAddCode({ url, code, lasts }) {
+    addSays(' ');
+    addBox.textContent = '';
+    for (const [cls, text] of [['meta', 'On the other phone or tablet, on the same Wi-Fi, open'], ['name', url.replace('http://', '')], ['meta', 'and type this. A program that uses the remote asks for it too.'], ['digits', `${code.slice(0, 3)} ${code.slice(3)}`]]) {
+      const line = document.createElement('div');
+      line.className = cls;
+      line.textContent = text;
+      addBox.appendChild(line);
+    }
+    addTimer = setTimeout(() => addSays('That code has run out. Tap “Add a device” for a new one.'), lasts);
+  }
+
+  function renderDevices(list, you) {
+    const box = $('#deviceList');
+    box.textContent = '';
+    const kinds = { phone: 'Remote', screen: 'Glass on the monitor', assistant: 'Sends commands' };
+    list.forEach((d) => {
+      const row = document.createElement('div');
+      row.className = 'device';
+      const left = document.createElement('div');
+      const name = document.createElement('div');
+      name.textContent = d.id === you ? `${d.name} (this one)` : d.name;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = `${kinds[d.role] || d.role} · paired ${new Date(d.added).toLocaleDateString([], { day: 'numeric', month: 'short' })}`;
+      left.append(name, meta);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'link';
+      b.textContent = 'Remove';
+      b.setAttribute('aria-label', `Remove ${d.name}`);
+      // Asked twice, on the button itself.
+      let sure = null;
+      b.addEventListener('click', () => {
+        if (sure) { clearTimeout(sure); addSays(''); send({ type: 'remove', id: d.id }); return; }
+        b.textContent = 'Tap again to remove';
+        sure = setTimeout(() => { sure = null; b.textContent = 'Remove'; }, 4000);
+      });
+      row.append(left);
+      if (d.role !== 'screen') row.append(b); // Glass would have to be installed again
+      box.appendChild(row);
+    });
+  }
+  $('#addBtn').addEventListener('click', () => send({ type: 'link' }));
+
   // ---------- The monitor's sky ----------
   let sky = null; // what the monitor shows; without it, the time of day here
   function paintScene(name) {
@@ -141,7 +296,7 @@
     $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   }
 
-  // ---------- Sleep timer (counted on the PC) ----------
+  // ---------- Sleep timer (counted by the bridge) ----------
   let sleepAt = 0;
   let sleepAsked = false;
   function renderSleep(leftMs) {
@@ -372,6 +527,7 @@
   }
 
   function closeSheets() {
+    if (isOpen('tvSheet') && !addBox.hidden) { addSays(''); if (bridgeUp) send({ type: 'unlink' }); }
     $$('.sheet.on').forEach((s) => { s.classList.remove('on'); s.style.transform = ''; });
     scrim.classList.remove('on');
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -478,7 +634,7 @@
   $('#sleepBtn').addEventListener('click', () => { haptic(); openSheet('sleepSheet'); });
   const setSleep = (minutes) => {
     haptic();
-    sleepAsked = send({ type: 'sleep', minutes }); // shown as set only once the PC says so
+    sleepAsked = send({ type: 'sleep', minutes }); // shown as set only once the bridge says so
     closeSheets();
   };
   $$('[data-sleep]').forEach((b) => b.addEventListener('click', () => setSleep(Number(b.dataset.sleep))));
@@ -560,6 +716,7 @@
   $('#tvBtn').addEventListener('click', () => {
     renderTvInfo();
     openSheet('tvSheet');
+    send({ type: 'devices' });
     scan();
   });
   $('#scanBtn').addEventListener('click', scan);

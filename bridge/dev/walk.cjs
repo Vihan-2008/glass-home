@@ -2,7 +2,8 @@
 // Needs playwright-core and Chrome; .github/workflows/tests.yml shows how.
 const { chromium } = require('playwright-core');
 const { spawn } = require('node:child_process');
-const { mkdirSync } = require('node:fs');
+const { mkdirSync, mkdtempSync } = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -17,8 +18,14 @@ const check =
   };
 // Chrome as installed, or the one named in CHROME.
 const browser = () => chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
+let said = '';
 async function serve() {
-  const server = spawn(process.execPath, ['bridge/server.js', '--demo', '--port', '4403'], { cwd: ROOT, stdio: 'ignore' });
+  const server = spawn(process.execPath, ['bridge/server.js', '--demo', '--port', '4403'], {
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'ignore'],
+    env: { ...process.env, GLASS_DATA: mkdtempSync(path.join(os.tmpdir(), 'glass-walk-')) }, // nothing paired yet
+  });
+  server.stdout.on('data', (d) => (said += d));
   for (let i = 0; i < 240; i++) {
     if (
       await fetch(URL_).then(
@@ -62,7 +69,8 @@ async function walk(b, tag) {
   };
   const cls = () => t.evaluate(() => document.documentElement.className);
   const vis = (x, s) => x.locator(s).evaluate((e) => e.classList.contains('on'));
-  await t.goto(B + '/launcher/index.html?screen=ws://127.0.0.1:8001/screen&bridge=ws://127.0.0.1:4403/ws');
+  // The address the bridge prints carries the pretend monitor's own key.
+  await t.goto(/http:\S+token=\S+/.exec(said)[0]);
   await W(1500);
   const hour = new Date().getHours(),
     want = 's-' + (hour < 5 ? 'night' : hour < 9 ? 'dawn' : hour < 17 ? 'day' : hour < 20 ? 'dusk' : 'night');
@@ -77,6 +85,44 @@ async function walk(b, tag) {
   says(imgs.length === 2, 'only the current scene is loaded', imgs.join());
   await p.goto(B + '/');
   await p.waitForTimeout(1500);
+  // pairing: the monitor shows a code, the phone types it
+  says(await p.locator('#pair').isVisible(), 'a new phone is asked for a code');
+  await S(p, 'pair');
+  await K('ArrowUp');
+  await K('Enter');
+  await K('ArrowDown', 2);
+  await K('Enter');
+  await W(700);
+  says(await vis(t, '#link'), 'code for the phone shows');
+  const url = await t.locator('#linkUrl').innerText();
+  says(/^[\d.a-z]+:4403$/.test(url), 'address is this computer', url);
+  const qr = await t.locator('#linkCode').evaluate((c) => c.width);
+  says(qr > 200, 'picture to scan is drawn', qr);
+  await S(t, 'link');
+  const code = (await t.locator('#linkDigits').innerText()).replace(' ', '');
+  says(/^\d{6}$/.test(code), 'six digits', code);
+  let tries = 0;
+  p.on('request', (r) => r.url().endsWith('/api/pair') && tries++);
+  await p.locator('#pairInput').fill(code === '000000' ? '000001' : '000000');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(700);
+  says(/doesn’t work/.test(await p.locator('#pairError').innerText()), 'a wrong code is refused');
+  says(tries === 1, 'and sent once, though Enter came after it', tries);
+  await S(p, 'pairwrong');
+  errs.splice(0, errs.length, ...errs.filter((e) => !/403/.test(e))); // the refusal just asked for
+  await p.locator('#pairInput').fill('');
+  await p.locator('#pairInput').pressSequentially(code);
+  await p.waitForTimeout(1500);
+  says(!(await p.locator('#pair').isVisible()), 'the right code pairs it');
+  says(/is paired/.test(await t.locator('#linkText').innerText()), 'the monitor says so');
+  await S(t, 'paired');
+  await K('Escape');
+  says(await vis(t, '#settings'), 'Back returns to Settings');
+  await K('Escape');
+  await K('ArrowDown');
+  await W(400);
   await S(p, 'ph');
   says((await p.locator('#tvLabel').innerText()).includes('Glass Demo'), 'phone connected');
   says((await p.evaluate(() => document.documentElement.className)) === want, 'phone has the same sky');
@@ -112,19 +158,6 @@ async function walk(b, tag) {
   says(c0 !== c1 || (new Date().getHours() < 13 && new Date().getHours() > 9), 'clock style changes', c0 + ' ' + c1);
   console.log('    ', c0, '->', c1);
   await K('Enter');
-  // link
-  await K('ArrowDown');
-  await K('Enter');
-  await W(700);
-  says(await vis(t, '#link'), 'code for the phone shows');
-  const url = await t.locator('#linkUrl').innerText();
-  says(/^http:\/\/[\d.a-z]+:4403$/.test(url), 'address is this PC');
-  const qr = await t.locator('#linkCode').evaluate((c) => c.width);
-  says(qr > 200, 'code is drawn', qr);
-  await t.locator('#linkCode').screenshot({ path: path.join(PICTURES, 'qr.png') });
-  await S(t, 'link');
-  await K('Escape');
-  says(await vis(t, '#settings'), 'Back returns to Settings');
   // screensaver value etc
   await K('Escape');
   await K('ArrowDown');
@@ -234,14 +267,43 @@ async function walk(b, tag) {
       .innerText()
       .catch(() => 'none'),
   );
-  // empty
+  // paired devices
+  await p.tap('#tvBtn');
+  await p.waitForTimeout(700);
+  await p.tap('#addBtn');
+  await p.waitForTimeout(500);
+  await S(p, 'devices');
+  const second = (await p.locator('#addCode .digits').innerText()).replace(' ', '');
+  const pc2 = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
+  const p2 = await pc2.newPage();
+  await p2.goto(B + '/');
+  await p2.waitForTimeout(500);
+  await S(p2, 'pairland');
+  await p2.locator('#pairInput').pressSequentially(second);
+  await p.waitForTimeout(1200);
+  says(!(await p2.locator('#pair').isVisible()), 'a paired phone can add another');
+  const rows = p.locator('.device', { hasText: 'Computer 2' });
+  says((await rows.count()) === 1, 'it is on the list');
+  await rows.locator('button').tap();
+  await rows.locator('button').tap();
+  await p.waitForTimeout(700);
+  says((await rows.count()) === 0, 'and can be removed');
+  says(!(await p.locator('#addCode').isVisible()), 'nothing is left saying it is paired');
+  says((await p.locator('.device', { hasText: 'Glass on the monitor' }).locator('button').count()) === 0, 'Glass can not be removed by a tap');
+  says((await p.locator('#tvList button').allInnerTexts()).join().includes('Demo') && (await p.locator('#tvList button').count()) === 1, 'the demo finds only its own monitor');
+  says(await p2.locator('#pair').isVisible(), 'the removed one is asked for a code again', await p2.locator('#tvLabel').innerText());
+  await S(p2, 'removed');
+  await pc2.close();
+  // sizes
   says(errs.length === 0, 'no errors', errs.join(' | '));
   for (const [w, h, n] of [
     [1024, 768, 'ipad'],
     [844, 390, 'land'],
     [375, 667, 'se'],
   ]) {
-    const q = await b.newPage({ viewport: { width: w, height: h } });
+    await p.setViewportSize({ width: w, height: h });
+    const q = await pc.newPage();
+    await q.setViewportSize({ width: w, height: h });
     await q.goto(B + '/');
     await q.waitForTimeout(1200);
     await S(q, n);

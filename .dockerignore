@@ -1,0 +1,8 @@
+*
+!package.json
+!package-lock.json
+!bridge
+!launcher
+!remote
+bridge/data
+bridge/dev

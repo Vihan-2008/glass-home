@@ -1,7 +1,7 @@
 /*
  * Well-known apps: name matching, brand colour, category and the Samsung
  * store IDs the monitor's REST API accepts. Shared by the launcher (browser
- * globals GLASS_CATALOG / GLASS_HOME_APPS) and the PC bridge (CommonJS).
+ * globals GLASS_CATALOG / GLASS_HOME_APPS) and the bridge (CommonJS).
  * ES5 so it runs on older Tizen web engines.
  *
  * `re`  - matched (case-insensitive) against the app name the monitor reports.
