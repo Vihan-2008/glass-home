@@ -276,11 +276,12 @@
       // Asked twice, on the button itself.
       let sure = null;
       b.addEventListener('click', () => {
-        if (sure) { clearTimeout(sure); send({ type: 'remove', id: d.id }); return; }
+        if (sure) { clearTimeout(sure); addSays(''); send({ type: 'remove', id: d.id }); return; }
         b.textContent = 'Tap again to remove';
         sure = setTimeout(() => { sure = null; b.textContent = 'Remove'; }, 4000);
       });
-      row.append(left, b);
+      row.append(left);
+      if (d.role !== 'screen') row.append(b); // Glass would have to be installed again
       box.appendChild(row);
     });
   }

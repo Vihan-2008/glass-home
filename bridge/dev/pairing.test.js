@@ -313,6 +313,13 @@ test('removing a phone ends it at once, and for good', async () => {
   const b = socket(two);
   await a.has('welcome');
   await b.has('welcome');
+  await pairOver(['--screen']);
+  a.say({ type: 'devices' });
+  await a.has('devices');
+  const glass = a.last('devices').devices.find((d) => d.role === 'screen');
+  a.say({ type: 'remove', id: glass.id });
+  await until(() => a.got.filter((m) => m.type === 'devices').length === 2);
+  assert.ok(a.last('devices').devices.some((d) => d.id === glass.id), 'a phone can\'t cut off the monitor');
   a.say({ type: 'remove', id: b.last('welcome').id });
   assert.ok(await until(() => b.code === 4401, 1000));
   a.close();

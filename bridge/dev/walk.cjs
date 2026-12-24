@@ -288,6 +288,9 @@ async function walk(b, tag) {
   await rows.locator('button').tap();
   await p.waitForTimeout(700);
   says((await rows.count()) === 0, 'and can be removed');
+  says(!(await p.locator('#addCode').isVisible()), 'nothing is left saying it is paired');
+  says((await p.locator('.device', { hasText: 'Glass on the monitor' }).locator('button').count()) === 0, 'Glass can not be removed by a tap');
+  says((await p.locator('#tvList button').allInnerTexts()).join().includes('Demo') && (await p.locator('#tvList button').count()) === 1, 'the demo finds only its own monitor');
   says(await p2.locator('#pair').isVisible(), 'the removed one is asked for a code again', await p2.locator('#tvLabel').innerText());
   await S(p2, 'removed');
   await pc2.close();

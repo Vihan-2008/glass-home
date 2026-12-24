@@ -23,7 +23,7 @@ const os = require('os');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const { SamsungTV } = require('./samsung-tv');
-const { scan, probe, lanAddresses } = require('./discover');
+const { scan: search, probe, lanAddresses } = require('./discover');
 const store = require('./store');
 const { createAuth } = require('./auth');
 const { CATALOG, HOME_APPS } = require('../launcher/js/catalog.js');
@@ -59,6 +59,9 @@ if (!LISTEN.length) LISTEN.push('0.0.0.0');
 const HOSTS = names(process.env.GLASS_HOSTS).map((s) => s.toLowerCase());
 const DEVICES_NAME = DEMO ? 'demo-devices' : 'devices';
 const auth = createAuth({ load: () => store.load(DEVICES_NAME), save: (d) => store.save(d, DEVICES_NAME) });
+
+// The pretend monitor's bridge never looks at the real network.
+const scan = async () => (DEMO ? [await probe('127.0.0.1', 2500)].filter(Boolean) : search());
 
 let tv = null;
 let searching = false;
@@ -708,7 +711,8 @@ async function handle(sock, msg) {
       send(sock, { type: 'devices', devices: auth.list(), you: sock.device.id });
       return;
     case 'remove':
-      removeDevice(String(msg.id || ''));
+      // Glass can only be paired again by installing it again, so it is removed on the bridge's computer, not by a tap.
+      if (auth.list().some((d) => d.id === msg.id && d.role !== 'screen')) removeDevice(msg.id);
       send(sock, { type: 'devices', devices: auth.list(), you: sock.device && sock.device.id });
       return;
     case 'scan': {

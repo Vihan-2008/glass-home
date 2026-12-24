@@ -138,7 +138,7 @@ Preview Glass in a browser: http://localhost:8800/launcher/
 - Only paired devices can use the remote. A code has six digits, works once, runs out after 5 minutes and ends after
   10 wrong tries. It is exchanged for a long random key; the bridge keeps only a fingerprint of it.
 - Removing a device ends its connection at once. A paired phone can do everything, including adding and removing
-  devices. Glass's key only counts on the monitor itself, and a program's key only for the commands above.
+  devices, except Glass itself. Glass's key only counts on the monitor itself, and a program's key only for the commands above.
 - Other websites can't use the bridge, even when they're open on a paired phone.
 - The remote uses plain HTTP. Somebody who can read your Wi-Fi traffic could take a key or read what you type, so use it
   on a network you trust, and never forward its port on your router. From outside, reach it through a private network
